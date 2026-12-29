@@ -1,1 +1,32 @@
 # my-bank
+A personal savings book web app built in a single index.html file (HTML5, CSS3, Vanilla JS) with no external libraries, frameworks, or build tools. Track your Indonesian Rupiah (IDR) income, expenses, savings goals, weekly budget, and receivables right in your browser.
+
+Live Demo
+
+Open the app at: https://muhzakimaulana.github.io/my-bank/
+
+Features
+
+Overview: Shows your Available Balance, Locked Savings, Active Loans, monthly income/expenses, weekly budget progress (Monday to Sunday), and two pure SVG charts (6-month bar chart and category donut breakdown).
+
+Transactions: Add, edit, and delete income, expense, and savings allocation entries with filters (month, type, category, and search).
+
+Savings Goals: Create savings targets and allocate funds directly to them.
+
+Loans (Receivables): Track money lent to others with reversible paid/unpaid checklists, temporary in-list visibility (Marked as paid / Marked as unpaid), and an Undo toast.
+
+Settings & Data: Light/Dark/System theme toggle, custom category management, JSON backup export/import (merge mode with validation), CSV export (transactions and loans), and two-step reset.
+
+Privacy & Local Storage
+
+All financial data is stored locally in your browser via localStorage (buku_tabungan_data). Nothing is sent to a server.
+
+Data does not sync automatically between devices. Use Export JSON and Import JSON in Settings to move or back up your records.
+
+Never upload your JSON backup files to a public repository.
+
+On iOS (Safari), opening the app from the Home Screen uses separate storage from a regular Safari tab.
+
+Project Structure
+
+index.html — The complete application (markup, styles, StorageRepo data layer, and UI logic).
