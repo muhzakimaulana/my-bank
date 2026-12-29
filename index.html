@@ -122,6 +122,16 @@ nav a[href="#prefs"]{display:flex}
 main{padding-bottom:40px}
 #toast{right:auto;bottom:20px}
 }
+@media (prefers-reduced-motion:no-preference){
+dialog[open]{animation:rise .24s ease-out}
+.bar span{transform-origin:left;animation:fill .6s ease-out}
+.intro #barChart rect{transform-box:fill-box;transform-origin:bottom;animation:grow .6s ease-out}
+button{transition:transform .1s}
+button:active{transform:scale(.96)}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes grow{from{transform:scaleY(0)}}
+}
 </style>
 </head>
 <body>
@@ -519,6 +529,24 @@ function showDate(s) {
 }
 const categoryName = t => t.jenis === "alokasi_tabungan" ? "Savings: " + ((targets.find(g => g.id === t.targetId) || {}).nama || "Unknown goal") : (categories.find(c => c.id === t.kategoriId) || {}).nama || "Unknown category";
 
+let shownBalance = null, countFrame;
+/* Counts from the previous balance so a change is noticeable. The last frame is always the exact value. */
+function showBalance(value) {
+  const from = shownBalance, start = performance.now();
+  shownBalance = value;
+  cancelAnimationFrame(countFrame);
+  if (from === null || from === value || $("overview").hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $("balance").textContent = money.format(value);
+    return;
+  }
+  const step = now => {
+    const t = Math.min(Math.max((now - start) / 500, 0), 1);
+    $("balance").textContent = money.format(Math.round(from + (value - from) * (1 - (1 - t) ** 3)));
+    if (t < 1) countFrame = requestAnimationFrame(step);
+  };
+  countFrame = requestAnimationFrame(step);
+}
+
 function storageProblem(error) {
   const technical = error instanceof SyntaxError || error instanceof TypeError;
   ready = false;
@@ -551,7 +579,7 @@ async function refresh() {
   const loaned = sum(debts, x => !x.isLunas);
   const balance = ofType("pemasukan") - ofType("pengeluaran") - locked - loaned;
   const month = today().slice(0, 7);
-  $("balance").textContent = money.format(balance);
+  showBalance(balance);
   $("balance").classList.toggle("neg", balance < 0);
   $("negNote").hidden = balance >= 0;
   $("locked").textContent = "Locked savings: " + money.format(locked);
@@ -1099,6 +1127,8 @@ addEventListener("storage", () => refresh().catch(storageProblem));
 addEventListener("focus", () => { if (ready) refresh().catch(storageProblem); });
 
 (async () => {
+  document.body.classList.add("intro");
+  setTimeout(() => document.body.classList.remove("intro"), 900);
   route();
   try {
     await StorageRepo.init();
