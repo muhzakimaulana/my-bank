@@ -6,12 +6,12 @@
 <title>My Bank</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Bank">
-<meta name="theme-color" content="#162A36">
+<meta name="theme-color" content="#FFFFFF">
 <style>
-:root{color-scheme:light;--canvas:#F5F3EE;--surface:#FFF;--muted:#ECE9E1;--side:#162A36;--side-text:#E6EDF2;--side-dim:#9FB3C0;--active:#C89B54;--active-text:#111F28;--text:#17232B;--text2:#4D5E69;--line:#DFDBD2;--input-line:#8A8579;--accent:#1D7A74;--on-accent:#FFF;--danger:#B8423A;--warning-text:#8A5F1C;
+:root{color-scheme:light;--canvas:#FFF;--surface:#FFF;--muted:#F1F2F4;--side:#FFF;--side-text:#17232B;--side-dim:#4D5E69;--active:#E3F2F0;--active-text:#135F5A;--text:#17232B;--text2:#4D5E69;--line:#E6E8EB;--input-line:#8A8579;--accent:#1D7A74;--on-accent:#FFF;--danger:#B8423A;--warning-text:#8A5F1C;--hero:#E3F2F0;--out-soft:#FBEAE8;
 --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--canvas:#0F1A22;--surface:#172630;--muted:#203340;--side:#0B141A;--side-text:#E4ECF1;--side-dim:#8FA4B2;--active:#D4A65E;--active-text:#0F1A22;--text:#EDF2F5;--text2:#A2B3BE;--line:#2A3D4A;--input-line:#5F7A8A;--accent:#38B2A6;--on-accent:#0F1A22;--danger:#E06C65;--warning-text:#E0AB56}}
-:root[data-theme="dark"]{color-scheme:dark;--canvas:#0F1A22;--surface:#172630;--muted:#203340;--side:#0B141A;--side-text:#E4ECF1;--side-dim:#8FA4B2;--active:#D4A65E;--active-text:#0F1A22;--text:#EDF2F5;--text2:#A2B3BE;--line:#2A3D4A;--input-line:#5F7A8A;--accent:#38B2A6;--on-accent:#0F1A22;--danger:#E06C65;--warning-text:#E0AB56}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--canvas:#0F1A22;--surface:#172630;--muted:#203340;--side:#0B141A;--side-text:#E4ECF1;--side-dim:#8FA4B2;--active:#143331;--active-text:#7FD6CC;--text:#EDF2F5;--text2:#A2B3BE;--line:#2A3D4A;--input-line:#5F7A8A;--accent:#38B2A6;--on-accent:#0F1A22;--danger:#E06C65;--warning-text:#E0AB56;--hero:#143331;--out-soft:#361C1B}}
+:root[data-theme="dark"]{color-scheme:dark;--canvas:#0F1A22;--surface:#172630;--muted:#203340;--side:#0B141A;--side-text:#E4ECF1;--side-dim:#8FA4B2;--active:#143331;--active-text:#7FD6CC;--text:#EDF2F5;--text2:#A2B3BE;--line:#2A3D4A;--input-line:#5F7A8A;--accent:#38B2A6;--on-accent:#0F1A22;--danger:#E06C65;--warning-text:#E0AB56;--hero:#143331;--out-soft:#361C1B}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{padding-top:env(safe-area-inset-top,0px)}
@@ -95,16 +95,44 @@ svg{display:block;width:100%;height:auto;font:12.5px var(--font-sans);fill:var(-
 .donut ul{flex:1 1 220px;min-width:0}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 10px;margin-bottom:12px}
 @media (min-width:768px){#toast{left:264px;bottom:20px}}
+/* white look */
+.card{border-radius:14px}
+#overview>.hero{background:var(--hero);border:0;padding:22px 20px}
+.kpis{grid-template-columns:1fr 1fr;gap:0 12px}
+.kpis .card{border:0;background:var(--hero)}.kpis .card+.card{background:var(--out-soft)}
+.kpis .dim{color:var(--text)}
+nav{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 56px 1fr 1fr;align-items:center}
+nav a{flex-direction:column;gap:2px;letter-spacing:-.03em}
+nav a[aria-current]{font-weight:600}
+nav a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{background:none}
+nav a[href="#prefs"]{display:none}
+#fab{position:static;justify-self:center;margin-top:-22px;box-shadow:0 0 0 5px var(--canvas)}
+.see{color:var(--accent);min-height:44px;display:flex;align-items:center}
+#gear{display:flex;width:44px;height:44px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:999px;color:var(--text)}
+#gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+#toast{right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+@media (min-width:768px){
+nav{display:flex;align-items:stretch;border:0;border-right:1px solid var(--line)}
+nav a{flex-direction:row;gap:10px}
+nav a[aria-current]{background:var(--active)}
+nav a[href="#prefs"]{display:flex}
+#fab,#gear{display:none}
+main{padding-bottom:40px}
+#toast{right:auto;bottom:20px}
+}
 </style>
 </head>
 <body>
 <nav aria-label="Main">
   <div class="desk brand">My Bank</div>
-  <a href="#overview">Overview</a>
-  <a href="#transactions">Transactions</a>
-  <a href="#goals">Goals</a>
-  <a href="#loans">Loans</a>
-  <a href="#prefs">Settings</a>
+  <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</a>
+  <a href="#transactions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>Transactions</a>
+  <button type="button" id="fab" class="primary add" aria-label="Add transaction">+</button>
+  <a href="#goals"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Goals</a>
+  <a href="#loans"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg>Loans</a>
+  <a href="#prefs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</a>
   <button type="button" class="desk primary add">Add transaction</button>
   <div class="desk status" id="status">Saved on this device</div>
 </nav>
@@ -113,12 +141,16 @@ svg{display:block;width:100%;height:auto;font:12.5px var(--font-sans);fill:var(-
   <div class="banner" id="banner" role="alert" hidden><p id="bannerText"></p><div class="filters"><button type="button" id="rawBtn">Download saved data</button><button type="button" class="danger" id="brokenWipe">Delete all data</button></div></div>
 
   <section id="overview">
-    <div class="head"><h1>Overview</h1></div>
-    <div class="card">
+    <div class="head"><h1>Overview</h1><a id="gear" href="#prefs" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></a></div>
+    <div class="card hero">
       <h2>Available Balance</h2>
       <p class="balance" id="balance"></p>
       <div class="row dim"><span id="locked"></span><span id="loaned"></span></div>
       <p class="neg" id="negNote" hidden>Balance is below zero. If you have starting money, record it as income.</p>
+    </div>
+    <div class="kpis">
+      <div class="card"><p class="dim">Income this month</p><p class="kpi in" id="monthIn"></p></div>
+      <div class="card"><p class="dim">Expenses this month</p><p class="kpi neg" id="monthOut"></p></div>
     </div>
     <div class="card">
       <div class="head"><h2>Weekly Budget</h2><button type="button" id="budgetBtn"></button></div>
@@ -126,10 +158,7 @@ svg{display:block;width:100%;height:auto;font:12.5px var(--font-sans);fill:var(-
       <div class="bar" id="budgetBar" aria-hidden="true"><span></span></div>
       <p class="dim" id="budgetNote"></p>
     </div>
-    <div class="kpis">
-      <div class="card"><p class="dim">Income this month</p><p class="kpi in" id="monthIn"></p></div>
-      <div class="card"><p class="dim">Expenses this month</p><p class="kpi neg" id="monthOut"></p></div>
-    </div>
+    <div class="card" id="recentCard"><div class="head"><h2>Recent transactions</h2><a href="#transactions" class="see">See all</a></div><ul id="recent"></ul></div>
     <div class="charts">
       <div class="card">
         <h2>Income and expenses, last 6 months</h2>
@@ -191,8 +220,6 @@ svg{display:block;width:100%;height:auto;font:12.5px var(--font-sans);fill:var(-
     <div class="card"><h2>Reset</h2><p class="dim">Removes every transaction, goal, loan, custom category and setting from this browser.</p><p><button type="button" class="danger" id="wipe">Delete all data</button></p></div>
   </section>
 </main>
-
-<button type="button" id="fab" class="primary add" aria-label="Add transaction">+</button>
 
 <dialog id="editor" aria-labelledby="editorTitle">
   <h2 id="editorTitle"></h2>
@@ -314,7 +341,7 @@ const StorageRepo = (() => {
       schemaVersion: VERSION,
       categories: DEFAULTS.map(c => ({ ...c, createdAt })),
       targets: [], transactions: [], debts: [],
-      settings: { budgetMingguan: null, tema: "system" }
+      settings: { budgetMingguan: null, tema: "light" }
     };
   }
   function migrate(d) {
@@ -532,6 +559,13 @@ async function refresh() {
   $("monthIn").textContent = money.format(sum(transactions, t => t.jenis === "pemasukan" && t.tanggal.startsWith(month)));
   $("monthOut").textContent = money.format(sum(transactions, t => t.jenis === "pengeluaran" && t.tanggal.startsWith(month)));
   $("ovEmpty").hidden = transactions.length > 0;
+  $("recentCard").hidden = !transactions.length;
+  $("recent").replaceChildren(...transactions.slice(0, 5).map(t => {
+    const li = el("li"), info = el("div"), income = t.jenis === "pemasukan";
+    info.append(el("div", "", categoryName(t)), el("div", "dim", showDate(t.tanggal)));
+    li.append(info, el("div", "amt " + (income ? "in" : t.jenis === "pengeluaran" ? "neg" : ""), (income ? "+" : "-") + money.format(t.nominal)));
+    return li;
+  }));
   renderList();
   renderBudget();
   renderGoals();
@@ -897,7 +931,7 @@ async function save() {
   }
 }
 
-let theme = "system";
+let theme = "light";
 function applyTheme() {
   if (theme === "system") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", theme);
