@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Bank</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Bank">
+<meta name="theme-color" content="#162A36">
+<style>
+:root{color-scheme:light;--canvas:#F5F3EE;--surface:#FFF;--muted:#ECE9E1;--side:#162A36;--side-text:#E6EDF2;--side-dim:#9FB3C0;--active:#C89B54;--active-text:#111F28;--text:#17232B;--text2:#4D5E69;--line:#DFDBD2;--input-line:#8A8579;--accent:#1D7A74;--on-accent:#FFF;--danger:#B8423A;--warning-text:#8A5F1C;
+--font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--canvas:#0F1A22;--surface:#172630;--muted:#203340;--side:#0B141A;--side-text:#E4ECF1;--side-dim:#8FA4B2;--active:#D4A65E;--active-text:#0F1A22;--text:#EDF2F5;--text2:#A2B3BE;--line:#2A3D4A;--input-line:#5F7A8A;--accent:#38B2A6;--on-accent:#0F1A22;--danger:#E06C65;--warning-text:#E0AB56}}
+:root[data-theme="dark"]{color-scheme:dark;--canvas:#0F1A22;--surface:#172630;--muted:#203340;--side:#0B141A;--side-text:#E4ECF1;--side-dim:#8FA4B2;--active:#D4A65E;--active-text:#0F1A22;--text:#EDF2F5;--text2:#A2B3BE;--line:#2A3D4A;--input-line:#5F7A8A;--accent:#38B2A6;--on-accent:#0F1A22;--danger:#E06C65;--warning-text:#E0AB56}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--canvas);color:var(--text);font:.9375rem/1.45 var(--font-sans);font-variant-numeric:tabular-nums}
+h1{font-size:clamp(1.375rem,2.5vw,1.75rem);letter-spacing:-.02em;margin:0}
+h2{font-size:1rem;margin:0}
+p{margin:0}
+main{max-width:1120px;padding:20px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,26,34,.06)}
+.balance{font-size:clamp(1.75rem,5vw,2.5rem);font-weight:700;line-height:1.1;margin:6px 0 10px;overflow-wrap:anywhere}
+.dim{color:var(--text2);font-size:.8125rem}
+.row{display:flex;gap:6px 20px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.kpi{font-size:clamp(1.125rem,2.5vw,1.375rem);font-weight:600;overflow-wrap:anywhere}
+.in{color:var(--accent)}.neg{color:var(--danger)}
+.banner{border:1px solid var(--danger);color:var(--danger);background:var(--surface);border-radius:10px;padding:12px;margin-bottom:14px}
+button,input,select{font:inherit;font-size:1rem}
+button{min-height:44px;min-width:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--input-line);background:var(--surface);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button.danger{background:var(--danger);border-color:var(--danger);color:var(--on-accent);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+li:first-child{border-top:0}
+li .amt{font-weight:600;text-align:right}
+li button{overflow-wrap:normal;padding:8px 12px}
+li .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.empty{text-align:center;padding:24px 8px}
+.empty button{margin-top:12px}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--side);color:var(--side-text);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{flex:auto;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;color:var(--side-dim);text-decoration:none;font-size:.8125rem}
+nav a[aria-current]{background:var(--active);color:var(--active-text);font-weight:700}
+nav :focus-visible{outline-color:var(--side-text);outline-offset:-4px}
+nav .desk{display:none}
+#fab{position:fixed;z-index:6;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:999px;font-size:1.75rem;line-height:1;padding:0}
+@media (min-width:768px){
+body{padding-left:240px}
+main{padding:28px 32px}
+nav{top:0;right:auto;width:240px;flex-direction:column;gap:4px;padding:calc(20px + env(safe-area-inset-top,0px)) 12px 20px;overflow:auto}
+nav a{flex:none;min-height:44px;justify-content:flex-start;padding:0 14px;border-radius:10px;font-size:.9375rem}
+nav .desk{display:block}
+nav .brand{font-size:1.25rem;font-weight:700;padding:0 14px 14px}
+nav .status{margin-top:auto;padding:14px 14px 0;font-size:.8125rem}
+#fab{display:none}
+}
+.status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:9px;background:#4FC3A1;margin-right:8px}
+.status.bad::before{background:#E06C65}
+dialog{width:min(440px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);padding:18px}
+dialog::backdrop{background:rgba(5,12,18,.65)}
+label{display:block;margin-top:12px;font-weight:600}
+input:not([type=radio]):not([type=checkbox]),select{display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;padding:8px 10px;border:1px solid var(--input-line);border-radius:10px;background:var(--surface);color:var(--text)}
+input[type=date]{-webkit-appearance:none;appearance:none}
+fieldset{border:0;padding:0;margin:12px 0 0;display:flex;gap:8px}
+legend{font-weight:600;margin-bottom:4px}
+fieldset label{flex:1;margin:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--input-line);border-radius:10px}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+[role=alert]{color:var(--danger);margin-top:10px}
+.bar{height:10px;border-radius:9px;background:var(--muted);overflow:hidden;margin:10px 0}
+.bar span{display:block;height:100%;background:var(--accent)}
+.bar span.warn{background:var(--warning-text)}.bar span.over{background:var(--danger)}
+.warn{color:var(--warning-text)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.check{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;font-weight:400}
+.check input{width:22px;height:22px;margin:0;display:inline-block;min-height:0;accent-color:var(--accent)}
+.struck{text-decoration:line-through;color:var(--text2)}
+.badge{display:inline-block;border:1px solid var(--input-line);border-radius:999px;padding:1px 10px;font-size:.8125rem}
+#toast{position:fixed;z-index:7;left:12px;right:84px;bottom:calc(68px + env(safe-area-inset-bottom,0px));max-width:420px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;background:var(--surface);border:1px solid var(--input-line);border-radius:12px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 14px}
+.charts>*{min-width:0}
+svg{display:block;width:100%;height:auto;font:12.5px var(--font-sans);fill:var(--text2)}
+#barChart svg{max-width:420px;margin:0 auto}
+#txFilters input,#txFilters select{padding-left:4px;padding-right:4px}
+.broken main>section,.broken .add,.broken nav a{display:none!important}
+.banner .filters{margin:10px 0 0}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+.donut{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+.donut svg{width:160px}
+.donut ul{flex:1 1 220px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 10px;margin-bottom:12px}
+@media (min-width:768px){#toast{left:264px;bottom:20px}}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <div class="desk brand">My Bank</div>
+  <a href="#overview">Overview</a>
+  <a href="#transactions">Transactions</a>
+  <a href="#goals">Goals</a>
+  <a href="#loans">Loans</a>
+  <a href="#prefs">Settings</a>
+  <button type="button" class="desk primary add">Add transaction</button>
+  <div class="desk status" id="status">Saved on this device</div>
+</nav>
+
+<main>
+  <div class="banner" id="banner" role="alert" hidden><p id="bannerText"></p><div class="filters"><button type="button" id="rawBtn">Download saved data</button><button type="button" class="danger" id="brokenWipe">Delete all data</button></div></div>
+
+  <section id="overview">
+    <div class="head"><h1>Overview</h1></div>
+    <div class="card">
+      <h2>Available Balance</h2>
+      <p class="balance" id="balance"></p>
+      <div class="row dim"><span id="locked"></span><span id="loaned"></span></div>
+      <p class="neg" id="negNote" hidden>Balance is below zero. If you have starting money, record it as income.</p>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Weekly Budget</h2><button type="button" id="budgetBtn"></button></div>
+      <p id="budgetText"></p>
+      <div class="bar" id="budgetBar" aria-hidden="true"><span></span></div>
+      <p class="dim" id="budgetNote"></p>
+    </div>
+    <div class="kpis">
+      <div class="card"><p class="dim">Income this month</p><p class="kpi in" id="monthIn"></p></div>
+      <div class="card"><p class="dim">Expenses this month</p><p class="kpi neg" id="monthOut"></p></div>
+    </div>
+    <div class="charts">
+      <div class="card">
+        <h2>Income and expenses, last 6 months</h2>
+        <p class="row dim"><span><i class="key" style="background:var(--accent)"></i>Income</span><span><i class="key" style="background:var(--warning-text)"></i>Expenses</span></p>
+        <div id="barChart"></div>
+      </div>
+      <div class="card">
+        <h2>Spending by category</h2>
+        <label for="chartMonth">Month</label>
+        <select id="chartMonth"></select>
+        <div id="donutChart"></div>
+      </div>
+    </div>
+    <div class="card empty" id="ovEmpty" hidden><p>No transactions yet. Start with your current money as income.</p><button type="button" class="primary add">Add transaction</button></div>
+  </section>
+
+  <section id="transactions" hidden>
+    <div class="head"><h1>Transactions</h1></div>
+    <div class="card">
+      <div class="grid2" id="txFilters">
+        <label>Month<select id="fMonth"></select></label>
+        <label>Type<select id="fType"><option value="">All types</option><option value="pemasukan">Income</option><option value="pengeluaran">Expense</option><option value="alokasi_tabungan">Savings</option></select></label>
+        <label>Category<select id="fCat"></select></label>
+        <label>Search<input id="fText" type="search" placeholder="Note, category" autocomplete="off"></label>
+      </div>
+      <p class="dim" id="fCount"></p>
+      <ul id="list"></ul>
+      <div class="empty" id="noMatch" hidden><p>No transactions match these filters.</p><button type="button" id="fClear">Clear filters</button></div>
+      <div class="empty" id="txEmpty" hidden><p>No transactions yet.</p><button type="button" class="primary add">Add transaction</button></div>
+    </div>
+  </section>
+
+  <section id="goals" hidden>
+    <div class="head"><h1>Savings Goals</h1><button type="button" class="primary" id="addGoal">Add goal</button></div>
+    <div class="card"><ul id="goalList"></ul><p class="empty" id="goalEmpty">No savings goals yet. Add one, then allocate money to it.</p></div>
+  </section>
+  <section id="loans" hidden>
+    <div class="head"><h1>Loans</h1><button type="button" class="primary" id="addLoan">Add loan</button></div>
+    <div class="filters" role="group" aria-label="Filter loans">
+      <button type="button" data-filter="active">Active</button><button type="button" data-filter="paid">Paid</button><button type="button" data-filter="all">All</button>
+      <button type="button" id="cleanup" hidden>Clean up list</button>
+    </div>
+    <div class="card"><ul id="loanList"></ul><p class="empty" id="loanEmpty"></p></div>
+  </section>
+  <section id="prefs" hidden>
+    <div class="head"><h1>Settings</h1></div>
+    <div class="card"><div class="head"><h2>Weekly budget</h2><button type="button" id="budgetPref">Change</button></div><p id="budgetNow"></p></div>
+    <div class="card"><h2>Theme</h2>
+      <div class="filters" role="group" aria-label="Theme" style="margin-top:12px"><button type="button" data-theme-choice="system">System</button><button type="button" data-theme-choice="light">Light</button><button type="button" data-theme-choice="dark">Dark</button></div>
+    </div>
+    <div class="card"><div class="head"><h2>Expense categories</h2><button type="button" data-add-category="pengeluaran">Add expense category</button></div><ul id="catOut"></ul></div>
+    <div class="card"><div class="head"><h2>Income categories</h2><button type="button" data-add-category="pemasukan">Add income category</button></div><ul id="catIn"></ul></div>
+    <div class="card"><h2>Backup and export</h2>
+      <p class="dim">Data lives only in this browser. Export a backup regularly.</p>
+      <div class="filters" style="margin-top:12px"><button type="button" class="primary" id="expJson">Export JSON backup</button><button type="button" id="impBtn">Import JSON</button><button type="button" id="expTx">Export transactions CSV</button><button type="button" id="expLoans">Export loans CSV</button></div>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+      <p id="dataNote" role="status"></p>
+    </div>
+    <div class="card"><h2>Reset</h2><p class="dim">Removes every transaction, goal, loan, custom category and setting from this browser.</p><p><button type="button" class="danger" id="wipe">Delete all data</button></p></div>
+  </section>
+</main>
+
+<button type="button" id="fab" class="primary add" aria-label="Add transaction">+</button>
+
+<dialog id="editor" aria-labelledby="editorTitle">
+  <h2 id="editorTitle"></h2>
+  <fieldset>
+    <legend>Type</legend>
+    <label><input type="radio" name="jenis" value="pengeluaran"> Expense</label>
+    <label><input type="radio" name="jenis" value="pemasukan"> Income</label>
+    <label><input type="radio" name="jenis" value="alokasi_tabungan"> Savings</label>
+  </fieldset>
+  <label for="nominal">Amount (Rp)</label>
+  <input id="nominal" data-money inputmode="numeric" autocomplete="off" placeholder="50.000">
+  <label for="kategori" id="katLabel">Category</label>
+  <select id="kategori"></select>
+  <label for="tanggal">Date</label>
+  <input id="tanggal" type="date">
+  <label for="catatan">Note (optional)</label>
+  <input id="catatan" maxlength="200" autocomplete="off">
+  <p role="alert" id="formError"></p>
+  <div class="foot"><button type="button" id="cancel">Cancel</button><button type="button" id="save" class="primary">Save transaction</button></div>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirmTitle">
+  <h2 id="confirmTitle"></h2>
+  <p id="confirmText"></p>
+  <p role="alert" id="confirmError"></p>
+  <div class="foot"><button type="button" id="keep">Cancel</button><button type="button" id="remove" class="danger">Delete</button></div>
+</dialog>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <h2 id="sheetTitle"></h2>
+  <div id="sheetFields"></div>
+  <p role="alert" id="sheetError"></p>
+  <div class="foot"><button type="button" id="sheetCancel">Cancel</button><button type="button" id="sheetSave" class="primary">Save</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="toastText"></span><button type="button" class="primary" id="undo">Undo</button></div>
+
+<script>
+"use strict";
+/* REPO-START */
+const StorageRepo = (() => {
+  const KEY = "buku_tabungan_data";
+  const VERSION = 1;
+  const COLLS = ["categories", "targets", "transactions", "debts"];
+  const TX_TYPES = ["pemasukan", "pengeluaran", "alokasi_tabungan"];
+  const CAT_TYPES = ["pemasukan", "pengeluaran"];
+  const THEMES = ["system", "light", "dark"];
+  const FIELDS = {
+    categories: ["nama", "jenis"],
+    targets: ["nama", "nominalTarget"],
+    transactions: ["jenis", "nominal", "kategoriId", "targetId", "tanggal", "catatan"],
+    debts: ["nama", "nominal", "barang", "tanggal", "isLunas", "tanggalLunas"]
+  };
+  /* Fixed IDs so a backup restored after a reset does not duplicate the built-in categories. */
+  const DEFAULTS = [
+    ["Food & Drink", "pengeluaran"], ["Transport", "pengeluaran"], ["Essentials", "pengeluaran"],
+    ["Entertainment", "pengeluaran"], ["Others", "pengeluaran"],
+    ["Allowance", "pemasukan"], ["Salary", "pemasukan"], ["Others", "pemasukan"]
+  ].map(([nama, jenis], i) => ({ id: "00000000-0000-4000-8000-00000000000" + (i + 1), nama, jenis }));
+
+  const now = () => new Date().toISOString();
+  function uuid() {
+    if (globalThis.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    if (globalThis.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+    else b.forEach((_, i) => { b[i] = Math.random() * 256; });
+    b[6] = (b[6] & 15) | 64;
+    b[8] = (b[8] & 63) | 128;
+    const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  const must = (ok, message) => { if (!ok) throw new Error(message); };
+  const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  const isText = v => typeof v === "string" && v.trim() !== "";
+  const isAmount = v => Number.isSafeInteger(v) && v > 0;
+  const isStamp = v => isText(v) && /^\d{4}-\d{2}-\d{2}T/.test(v) && !isNaN(Date.parse(v));
+  function isDate(v) {
+    if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    const d = new Date(v + "T00:00:00Z");
+    return !isNaN(d) && d.toISOString().startsWith(v);
+  }
+
+  function check(coll, x, data) {
+    if (coll === "categories") {
+      must(isText(x.nama), "Category name is required.");
+      must(CAT_TYPES.includes(x.jenis), "Invalid category type.");
+    } else if (coll === "targets") {
+      must(isText(x.nama), "Goal name is required.");
+      must(isAmount(x.nominalTarget), "Target amount must be a whole number above 0.");
+    } else if (coll === "transactions") {
+      must(TX_TYPES.includes(x.jenis), "Invalid transaction type.");
+      must(isAmount(x.nominal), "Amount must be a whole number above 0.");
+      must(isDate(x.tanggal), "Enter a valid date.");
+      must(typeof x.catatan === "string", "Note must be text.");
+      if (x.jenis === "alokasi_tabungan") {
+        must(x.kategoriId === null && data.targets.some(t => t.id === x.targetId), "Choose an existing savings goal.");
+      } else {
+        must(x.targetId === null && data.categories.some(c => c.id === x.kategoriId && c.jenis === x.jenis), "Choose a category.");
+      }
+    } else {
+      must(isText(x.nama), "Borrower name is required.");
+      must(isAmount(x.nominal), "Amount must be a whole number above 0.");
+      must(isText(x.barang), "Description is required.");
+      must(isDate(x.tanggal), "Enter a valid date.");
+      must(typeof x.isLunas === "boolean", "Invalid paid status.");
+      must(x.isLunas ? isDate(x.tanggalLunas) : x.tanggalLunas === null, "Invalid paid date.");
+    }
+  }
+  function checkSettings(s) {
+    must(isObj(s), "Invalid settings.");
+    must(s.budgetMingguan === null || isAmount(s.budgetMingguan), "Weekly budget must be a whole number above 0.");
+    must(THEMES.includes(s.tema), "Invalid theme.");
+  }
+  const pick = (coll, src) => Object.fromEntries(FIELDS[coll].filter(k => src[k] !== undefined).map(k => [k, src[k]]));
+
+  function fresh() {
+    const createdAt = now();
+    return {
+      schemaVersion: VERSION,
+      categories: DEFAULTS.map(c => ({ ...c, createdAt })),
+      targets: [], transactions: [], debts: [],
+      settings: { budgetMingguan: null, tema: "system" }
+    };
+  }
+  function migrate(d) {
+    must(isObj(d), "Saved data is not valid.");
+    const from = d.schemaVersion === undefined ? 0 : d.schemaVersion;
+    must(Number.isInteger(from) && from >= 0 && from <= VERSION, "Saved data comes from an unsupported version.");
+    if (from === VERSION) {
+      must(COLLS.every(c => Array.isArray(d[c])) && isObj(d.settings), "Saved data is incomplete.");
+      return d;
+    }
+    for (const c of COLLS) { if (d[c] === undefined) d[c] = []; must(Array.isArray(d[c]), "Saved data is not valid."); }
+    d.settings = { budgetMingguan: null, tema: "system", ...d.settings };
+    d.schemaVersion = VERSION;
+    return d;
+  }
+  const write = d => localStorage.setItem(KEY, JSON.stringify(d));
+  /* Unreadable data is never overwritten: the error reaches the UI and storage stays untouched. */
+  function read() {
+    const raw = localStorage.getItem(KEY);
+    if (raw === null) { const d = fresh(); write(d); return d; }
+    const d = JSON.parse(raw);
+    const before = d && d.schemaVersion;
+    migrate(d);
+    if (before !== VERSION) write(d);
+    return d;
+  }
+  const find = (list, id) => {
+    const i = list.findIndex(x => x.id === id);
+    must(i >= 0, "This item no longer exists.");
+    return i;
+  };
+
+  const get = async coll => read()[coll];
+  /* Only for user edits: import merges by ID, so it must not reject older backups over names. */
+  function uniqueName(item, list) {
+    item.nama = String(item.nama || "").trim();
+    must(!list.some(c => c.id !== item.id && c.jenis === item.jenis && c.nama.trim().toLowerCase() === item.nama.toLowerCase()), "That category already exists.");
+  }
+  async function add(coll, input) {
+    const d = read();
+    const base = coll === "transactions" ? { kategoriId: null, targetId: null, catatan: "" }
+      : coll === "debts" ? { isLunas: false, tanggalLunas: null } : {};
+    const item = { id: uuid(), ...base, ...pick(coll, input), createdAt: now() };
+    if (coll !== "categories") item.updatedAt = item.createdAt;
+    if (coll === "categories") uniqueName(item, d.categories);
+    check(coll, item, d);
+    d[coll].push(item);
+    write(d);
+    return item;
+  }
+  async function update(coll, id, input) {
+    const d = read();
+    const i = find(d[coll], id);
+    const old = d[coll][i];
+    const item = { ...old, ...pick(coll, input) };
+    if (coll !== "categories") item.updatedAt = now();
+    if (coll === "categories" && (item.nama !== old.nama || item.jenis !== old.jenis)) uniqueName(item, d.categories);
+    check(coll, item, d);
+    if (coll === "categories" && item.jenis !== old.jenis) {
+      must(!d.transactions.some(t => t.kategoriId === id), "This category is in use, so its type cannot change.");
+    }
+    d[coll][i] = item;
+    write(d);
+    return item;
+  }
+  async function remove(coll, id) {
+    const d = read();
+    const i = find(d[coll], id);
+    if (coll === "categories") must(!d.transactions.some(t => t.kategoriId === id), "This category is used by transactions and cannot be deleted.");
+    if (coll === "targets") must(!d.transactions.some(t => t.targetId === id), "Delete or move this goal's allocations first.");
+    d[coll].splice(i, 1);
+    write(d);
+  }
+
+  const localDate = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  async function importJSONMerge(input) {
+    let file = input;
+    if (typeof input === "string") {
+      try { file = JSON.parse(input.replace(/^\uFEFF/, "")); } catch { throw new Error("This file is not valid JSON."); }
+    }
+    must(isObj(file) && Number.isInteger(file.schemaVersion) && file.schemaVersion >= 1 && file.schemaVersion <= VERSION, "Unsupported backup file.");
+    must(COLLS.every(c => Array.isArray(file[c])), "The backup file is incomplete.");
+    checkSettings(file.settings);
+    /* Everything is merged in memory and written once, so a bad item rejects the whole file. */
+    const d = read();
+    const summary = { added: 0, skipped: 0, updated: 0 };
+    for (const coll of COLLS) {
+      const seen = new Set();
+      for (const src of file[coll]) {
+        must(isObj(src) && isText(src.id) && !seen.has(src.id), "The backup has a missing or repeated ID.");
+        seen.add(src.id);
+        must(isStamp(src.createdAt) && (coll === "categories" || isStamp(src.updatedAt)), "The backup has an invalid timestamp.");
+        const item = { id: src.id, ...pick(coll, src), createdAt: src.createdAt };
+        if (coll !== "categories") item.updatedAt = src.updatedAt;
+        check(coll, item, d);
+        const old = d[coll].find(x => x.id === item.id);
+        if (!old) { d[coll].push(item); summary.added++; continue; }
+        const def = coll === "categories" && DEFAULTS.find(c => c.id === old.id);
+        if (def && old.nama === def.nama && item.nama !== def.nama && item.jenis === old.jenis) {
+          old.nama = item.nama;
+          summary.updated++;
+        } else summary.skipped++;
+      }
+    }
+    if (d.settings.budgetMingguan === null) d.settings.budgetMingguan = file.settings.budgetMingguan;
+    write(d);
+    return summary;
+  }
+
+  return {
+    init: async () => { read(); },
+    ambilTransaksi: () => get("transactions"),
+    tambahTransaksi: data => add("transactions", data),
+    ubahTransaksi: (id, data) => update("transactions", id, data),
+    hapusTransaksi: id => remove("transactions", id),
+    ambilKategori: () => get("categories"),
+    tambahKategori: data => add("categories", data),
+    ubahKategori: (id, data) => update("categories", id, data),
+    hapusKategori: id => remove("categories", id),
+    ambilTarget: () => get("targets"),
+    tambahTarget: data => add("targets", data),
+    ubahTarget: (id, data) => update("targets", id, data),
+    hapusTarget: id => remove("targets", id),
+    ambilPiutang: () => get("debts"),
+    tambahPiutang: data => add("debts", data),
+    ubahPiutang: (id, data) => update("debts", id, data),
+    toggleLunasPiutang: async id => {
+      const list = read().debts;
+      const isLunas = !list[find(list, id)].isLunas;
+      return update("debts", id, { isLunas, tanggalLunas: isLunas ? localDate() : null });
+    },
+    hapusPiutang: id => remove("debts", id),
+    ambilPengaturan: async () => read().settings,
+    simpanPengaturan: async data => {
+      const d = read();
+      const settings = { ...d.settings, ...data };
+      checkSettings(settings);
+      d.settings = settings;
+      write(d);
+      return settings;
+    },
+    exportJSON: async () => ({ ...read(), exportedAt: now() }),
+    importJSONMerge,
+    ambilDataMentah: async () => localStorage.getItem(KEY),
+    hapusSemuaData: async () => { write(fresh()); }
+  };
+})();
+/* REPO-END */
+
+const $ = id => document.getElementById(id);
+const money = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const PAGES = ["overview", "transactions", "goals", "loans", "prefs"];
+let transactions = [], categories = [], editingId = null, ready = false;
+let targets = [], debts = [], budget = null, loanFilter = "active", deleteAction = null, sheetAction = null, undoAction = null, toastTimer;
+/* Loans just toggled stay visible until the list is cleaned. Memory only, never stored. */
+const kept = new Set();
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function showDate(s) {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+const categoryName = t => t.jenis === "alokasi_tabungan" ? "Savings: " + ((targets.find(g => g.id === t.targetId) || {}).nama || "Unknown goal") : (categories.find(c => c.id === t.kategoriId) || {}).nama || "Unknown category";
+
+function storageProblem(error) {
+  const technical = error instanceof SyntaxError || error instanceof TypeError;
+  ready = false;
+  document.body.classList.add("broken");
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  $("banner").hidden = false;
+  $("bannerText").textContent = "Your saved data could not be opened, so nothing was changed. " + (technical ? "The data is damaged." : error.message) + " Download a copy first, then delete all data to start again.";
+  $("status").textContent = "Not saving";
+  $("status").classList.add("bad");
+}
+function storageOk() {
+  ready = true;
+  document.body.classList.remove("broken");
+  $("banner").hidden = true;
+  $("status").textContent = "Saved on this device";
+  $("status").classList.remove("bad");
+}
+
+async function refresh() {
+  const [tx, cats, loans, goals, settings] = await Promise.all([StorageRepo.ambilTransaksi(), StorageRepo.ambilKategori(), StorageRepo.ambilPiutang(), StorageRepo.ambilTarget(), StorageRepo.ambilPengaturan()]);
+  storageOk();
+  debts = loans.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.createdAt.localeCompare(a.createdAt));
+  targets = goals;
+  budget = settings.budgetMingguan;
+  transactions = tx.sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.createdAt.localeCompare(a.createdAt));
+  categories = cats;
+  const sum = (list, test) => list.filter(test).reduce((total, x) => total + x.nominal, 0);
+  const ofType = jenis => sum(transactions, t => t.jenis === jenis);
+  const locked = ofType("alokasi_tabungan");
+  const loaned = sum(debts, x => !x.isLunas);
+  const balance = ofType("pemasukan") - ofType("pengeluaran") - locked - loaned;
+  const month = today().slice(0, 7);
+  $("balance").textContent = money.format(balance);
+  $("balance").classList.toggle("neg", balance < 0);
+  $("negNote").hidden = balance >= 0;
+  $("locked").textContent = "Locked savings: " + money.format(locked);
+  $("loaned").textContent = "Active loans: " + money.format(loaned);
+  $("monthIn").textContent = money.format(sum(transactions, t => t.jenis === "pemasukan" && t.tanggal.startsWith(month)));
+  $("monthOut").textContent = money.format(sum(transactions, t => t.jenis === "pengeluaran" && t.tanggal.startsWith(month)));
+  $("ovEmpty").hidden = transactions.length > 0;
+  renderList();
+  renderBudget();
+  renderGoals();
+  renderLoans();
+  renderCharts();
+  theme = settings.tema;
+  renderPrefs();
+}
+
+const monthName = (ym, options) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)) - 1, 1).toLocaleDateString("en-GB", options || { month: "long", year: "numeric" });
+const monthsOf = list => [...new Set(list.map(t => t.tanggal.slice(0, 7)))].sort().reverse();
+/* Rebuilds a select without losing the current choice. */
+function setOptions(select, pairs, fallback) {
+  const old = select.value;
+  select.replaceChildren(...pairs.map(([value, text]) => new Option(text, value)));
+  select.value = pairs.some(p => p[0] === old) ? old : fallback;
+}
+
+function renderList() {
+  setOptions($("fMonth"), [["", "All months"], ...monthsOf(transactions).map(m => [m, monthName(m)])], "");
+  const type = $("fType").value;
+  setOptions($("fCat"), [["", "All categories"], ...categories.filter(c => !type || c.jenis === type).map(c => [c.id, `${c.nama} (${c.jenis === "pemasukan" ? "income" : "expense"})`])], "");
+  const month = $("fMonth").value, category = $("fCat").value, query = $("fText").value.trim().toLowerCase();
+  const shown = transactions.filter(t =>
+    (!month || t.tanggal.startsWith(month)) && (!type || t.jenis === type) && (!category || t.kategoriId === category) &&
+    (!query || `${t.catatan || ""}\n${categoryName(t)}`.toLowerCase().includes(query)));
+  $("txEmpty").hidden = transactions.length > 0;
+  $("txFilters").hidden = !transactions.length;
+  $("noMatch").hidden = !transactions.length || shown.length > 0;
+  $("fCount").textContent = transactions.length ? `Showing ${shown.length} of ${transactions.length}` : "";
+  $("list").replaceChildren(...shown.map(t => {
+    const li = el("li");
+    const info = el("div");
+    info.append(el("div", "", categoryName(t)), el("div", "dim", showDate(t.tanggal) + (t.catatan ? ", " + t.catatan : "")));
+    const income = t.jenis === "pemasukan";
+    const tone = income ? "in" : t.jenis === "pengeluaran" ? "neg" : "";
+    li.append(info, el("div", "amt " + tone, (income ? "+" : "-") + money.format(t.nominal)));
+    const label = `${categoryName(t)}, ${money.format(t.nominal)}, ${showDate(t.tanggal)}`;
+    li.append(actions(label, [
+      ["Edit", () => openEditor(t)],
+      ["Delete", () => askDelete("Delete this transaction?", label, () => StorageRepo.hapusTransaksi(t.id))]
+    ]));
+    return li;
+  }));
+}
+
+function svg(tag, attrs, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function short(n) {
+  for (const [size, unit] of [[1e9, "B"], [1e6, "M"], [1e3, "K"]]) if (n >= size * 0.99995) return Number((n / size).toFixed(1)) + unit;
+  return String(n);
+}
+const total = list => list.reduce((sum, t) => sum + t.nominal, 0);
+
+function renderCharts() {
+  renderBars();
+  renderDonut();
+}
+function renderBars() {
+  const now = new Date();
+  const data = [5, 4, 3, 2, 1, 0].map(back => {
+    const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const of = jenis => total(transactions.filter(t => t.jenis === jenis && t.tanggal.startsWith(key)));
+    return { key, values: [of("pemasukan"), of("pengeluaran")] };
+  });
+  const max = Math.max(...data.flatMap(m => m.values));
+  if (!max) return $("barChart").replaceChildren(el("p", "empty", "No income or expenses in the last 6 months yet."));
+  const unit = 10 ** Math.floor(Math.log10(max));
+  const top = [1, 2, 4, 5, 10].find(k => k * unit >= max) * unit;
+  const chart = svg("svg", { viewBox: "0 0 300 180", role: "img", "aria-label": data.map(m => `${monthName(m.key)}: income ${money.format(m.values[0])}, expenses ${money.format(m.values[1])}`).join(". ") });
+  for (const part of [0, 0.5, 1]) {
+    const y = 150 - part * 135;
+    chart.append(svg("line", { x1: 46, x2: 300, y1: y, y2: y, stroke: "var(--line)" }), svg("text", { x: 40, y: y + 4, "text-anchor": "end" }, short(top * part)));
+  }
+  data.forEach((m, i) => {
+    const x = 52 + i * 42;
+    m.values.forEach((value, k) => {
+      const height = value ? Math.max(value / top * 135, 2) : 0;
+      const bar = svg("rect", { x: x + k * 15, y: 150 - height, width: 13, height, fill: k ? "var(--warning-text)" : "var(--accent)" });
+      bar.append(svg("title", {}, `${k ? "Expenses" : "Income"}: ${money.format(value)}`));
+      chart.append(bar);
+    });
+    chart.append(svg("text", { x: x + 14, y: 170, "text-anchor": "middle" }, monthName(m.key, { month: "short" })));
+  });
+  $("barChart").replaceChildren(chart);
+}
+function renderDonut() {
+  const expenses = transactions.filter(t => t.jenis === "pengeluaran");
+  const current = today().slice(0, 7);
+  const months = [...new Set([current, ...monthsOf(expenses)])].sort().reverse();
+  setOptions($("chartMonth"), months.map(m => [m, monthName(m)]), current);
+  const list = expenses.filter(t => t.tanggal.startsWith($("chartMonth").value));
+  const sum = total(list);
+  if (!sum) return $("donutChart").replaceChildren(el("p", "empty", "No expenses in this month."));
+  const groups = new Map();
+  for (const t of list) groups.set(t.kategoriId, (groups.get(t.kategoriId) || 0) + t.nominal);
+  const colors = ["var(--accent)", "var(--warning-text)", "var(--danger)", "#5B82AB", "#8F7BB5", "#6E9455", "#8A8579"];
+  const chart = svg("svg", { viewBox: "0 0 160 160", role: "img", "aria-label": "Total spending " + money.format(sum) });
+  const legend = el("ul");
+  let start = 0;
+  [...groups].sort((a, b) => b[1] - a[1]).forEach(([id, value], i) => {
+    const pct = value / sum * 100;
+    const color = colors[i % colors.length];
+    const dash = Math.max(pct - 0.6, 0.4);
+    chart.append(svg("circle", { cx: 80, cy: 80, r: 62, fill: "none", stroke: color, "stroke-width": 24, pathLength: 100, ...(groups.size > 1 && { "stroke-dasharray": `${dash} ${100 - dash}`, "stroke-dashoffset": 25 - start }) }));
+    start += pct;
+    const li = el("li");
+    const name = el("div");
+    const key = el("i", "key");
+    key.style.background = color;
+    name.append(key, (categories.find(c => c.id === id) || {}).nama || "Unknown category");
+    li.append(name, el("div", "amt", money.format(value)), el("div", "dim", (pct < 1 ? "<1" : Math.round(pct)) + "%"));
+    legend.append(li);
+  });
+  chart.append(svg("text", { x: 80, y: 85, "text-anchor": "middle", style: "font-size:16px;font-weight:700;fill:var(--text)" }, "Rp " + short(sum)));
+  const box = el("div", "donut");
+  box.append(chart, legend);
+  $("donutChart").replaceChildren(box);
+}
+
+function actions(label, list) {
+  const box = el("div", "acts");
+  for (const [text, action] of list) {
+    const b = el("button", "", text);
+    b.type = "button";
+    b.setAttribute("aria-label", text + " " + label);
+    b.addEventListener("click", action);
+    box.append(b);
+  }
+  return box;
+}
+function askDelete(title, text, action) {
+  deleteAction = action;
+  $("confirmTitle").textContent = title;
+  $("confirmText").textContent = text;
+  $("confirmError").textContent = "";
+  $("confirm").showModal();
+  $("keep").focus();
+}
+
+const dots = digits => digits.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+function parseMoney(text) {
+  const n = /^(\d+|\d{1,3}(\.\d{3})+)$/.test(text.trim()) ? Number(text.trim().replace(/\./g, "")) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+/* Commas, minus signs and letters are left as typed so validation rejects them instead of silently changing the value. */
+function formatMoney(input) {
+  if (!/^[\d.]*$/.test(input.value)) return;
+  const before = input.value.slice(0, input.selectionStart).replace(/\./g, "").length;
+  input.value = dots(input.value.replace(/\./g, ""));
+  let pos = 0;
+  for (let seen = 0; pos < input.value.length && seen < before; pos++) if (input.value[pos] !== ".") seen++;
+  input.setSelectionRange(pos, pos);
+}
+
+function renderBudget() {
+  const d = new Date();
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const start = iso(d);
+  d.setDate(d.getDate() + 6);
+  const end = iso(d);
+  const spent = transactions.filter(t => t.jenis === "pengeluaran" && t.tanggal >= start && t.tanggal <= end).reduce((sum, t) => sum + t.nominal, 0);
+  const pct = budget ? spent / budget * 100 : 0;
+  const state = pct > 100 ? "over" : pct >= 80 ? "warn" : "";
+  $("budgetBtn").textContent = budget ? "Change budget" : "Set weekly budget";
+  $("budgetText").textContent = budget ? `${money.format(spent)} of ${money.format(budget)}` : `Spent this week: ${money.format(spent)}`;
+  $("budgetBar").hidden = !budget;
+  $("budgetBar").firstChild.className = state;
+  $("budgetBar").firstChild.style.width = Math.min(pct, 100) + "%";
+  $("budgetNote").className = state === "over" ? "neg" : state || "dim";
+  $("budgetNote").textContent = !budget ? "Set a limit to track Monday to Sunday spending."
+    : pct > 100 ? `Over budget by ${money.format(spent - budget)}.`
+    : `${state ? "Close to your limit. " : ""}${money.format(budget - spent)} left, Monday to Sunday.`;
+}
+
+function renderGoals() {
+  $("goalEmpty").hidden = targets.length > 0;
+  $("goalList").replaceChildren(...targets.map(g => {
+    const saved = transactions.filter(t => t.targetId === g.id).reduce((sum, t) => sum + t.nominal, 0);
+    const pct = Math.floor(saved / g.nominalTarget * 100);
+    const li = el("li");
+    const info = el("div");
+    info.append(el("div", "", g.nama), el("div", "dim", `${money.format(saved)} of ${money.format(g.nominalTarget)}, ${money.format(Math.max(g.nominalTarget - saved, 0))} to go`));
+    const bar = el("div", "bar");
+    bar.append(el("span"));
+    bar.firstChild.style.width = Math.min(pct, 100) + "%";
+    info.append(bar);
+    li.append(info, el("div", "amt", pct + "%"), actions(g.nama, [
+      ["Allocate funds", () => openEditor(null, g.id)],
+      ["Edit", () => goalSheet(g)],
+      ["Delete", () => askDelete("Delete this goal?", g.nama, () => StorageRepo.hapusTarget(g.id))]
+    ]));
+    return li;
+  }));
+}
+
+function renderLoans() {
+  const matches = x => loanFilter === "all" || x.isLunas === (loanFilter === "paid");
+  const shown = debts.filter(x => matches(x) || kept.has(x.id));
+  for (const b of document.querySelectorAll("[data-filter]")) b.setAttribute("aria-pressed", String(b.dataset.filter === loanFilter));
+  $("cleanup").hidden = !debts.some(x => kept.has(x.id) && !matches(x));
+  $("loanEmpty").hidden = shown.length > 0;
+  $("loanEmpty").textContent = !debts.length ? "No loans yet. Add money you have lent to someone." : loanFilter === "paid" ? "No paid loans." : "No active loans.";
+  $("loanList").replaceChildren(...shown.map(x => {
+    const li = el("li");
+    const info = el("div", x.isLunas ? "struck" : "");
+    info.append(el("div", "", x.nama), el("div", "dim", `${x.barang}, ${showDate(x.tanggal)}` + (x.isLunas ? `, paid ${showDate(x.tanggalLunas)}` : "")));
+    const check = el("label", "check");
+    const box = el("input");
+    box.type = "checkbox";
+    box.id = "loan-" + x.id;
+    box.checked = x.isLunas;
+    box.setAttribute("aria-label", `Paid: ${x.nama}, ${money.format(x.nominal)}`);
+    box.addEventListener("change", () => toggleLoan(x, box));
+    check.append(box, "Paid");
+    if (!matches(x)) check.append(el("span", "badge", x.isLunas ? "Marked as paid" : "Marked as unpaid"));
+    const acts = actions(x.nama, [
+      ["Edit", () => loanSheet(x)],
+      ["Delete", () => askDelete("Delete this loan?", `${x.nama}, ${money.format(x.nominal)}`, () => StorageRepo.hapusPiutang(x.id))]
+    ]);
+    acts.prepend(check);
+    check.style.marginRight = "auto";
+    acts.style.flexWrap = "wrap";
+    li.append(info, el("div", "amt", money.format(x.nominal)), acts);
+    return li;
+  }));
+}
+
+async function toggleLoan(x, box) {
+  box.disabled = true;
+  try {
+    kept.add(x.id);
+    const changed = await StorageRepo.toggleLunasPiutang(x.id);
+    await refresh();
+    const again = $("loan-" + x.id);
+    if (again) again.focus();
+    showToast(`${x.nama} marked as ${changed.isLunas ? "paid" : "unpaid"}.`, async () => {
+      await StorageRepo.ubahPiutang(x.id, { isLunas: x.isLunas, tanggalLunas: x.tanggalLunas });
+      kept.delete(x.id);
+      await refresh();
+    });
+  } catch (error) {
+    box.checked = x.isLunas;
+    box.disabled = false;
+    showToast("Could not update. " + error.message, null);
+  }
+}
+function showToast(text, undo) {
+  clearTimeout(toastTimer);
+  undoAction = undo;
+  $("toastText").textContent = text;
+  $("undo").hidden = !undo;
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 6000);
+}
+
+/* One small form for goals, loans and the budget. */
+function openSheet(title, fields, onSave, saveLabel = "Save") {
+  $("sheetSave").textContent = saveLabel;
+  sheetAction = onSave;
+  $("sheetTitle").textContent = title;
+  $("sheetError").textContent = "";
+  $("sheetFields").replaceChildren(...fields.map(([key, text, type, value]) => {
+    const label = el("label", "", text);
+    const input = el("input");
+    input.name = key;
+    input.autocomplete = "off";
+    if (type === "money") { input.inputMode = "numeric"; input.dataset.money = ""; input.value = value ? dots(String(value)) : ""; }
+    else { input.type = type; input.value = value || ""; }
+    label.append(input);
+    return label;
+  }));
+  $("sheet").showModal();
+  $("sheetFields").querySelector("input").focus();
+}
+async function saveSheet() {
+  if (busy) return;
+  const data = {};
+  for (const input of $("sheetFields").querySelectorAll("input")) data[input.name] = input.value.trim();
+  busy = true;
+  try {
+    await sheetAction(data);
+    $("sheet").close();
+    await refresh();
+  } catch (error) {
+    $("sheetError").textContent = "Could not save. " + error.message;
+  } finally {
+    busy = false;
+  }
+}
+const goalSheet = g => openSheet(g ? "Edit goal" : "Add goal",
+  [["nama", "Goal name", "text", g && g.nama], ["nominalTarget", "Target amount (Rp)", "money", g && g.nominalTarget]],
+  data => {
+    const item = { nama: data.nama, nominalTarget: parseMoney(data.nominalTarget) };
+    return g ? StorageRepo.ubahTarget(g.id, item) : StorageRepo.tambahTarget(item);
+  });
+const loanSheet = x => openSheet(x ? "Edit loan" : "Add loan",
+  [["nama", "Borrower name", "text", x && x.nama], ["nominal", "Amount (Rp)", "money", x && x.nominal], ["barang", "What is it for", "text", x && x.barang], ["tanggal", "Date", "date", x ? x.tanggal : today()]],
+  data => {
+    const item = { ...data, nominal: parseMoney(data.nominal) };
+    return x ? StorageRepo.ubahPiutang(x.id, item) : StorageRepo.tambahPiutang(item);
+  });
+const budgetSheet = () => openSheet("Weekly budget", [["limit", "Limit in Rp (leave empty to turn off)", "money", budget]],
+  data => {
+    const limit = data.limit === "" ? null : parseMoney(data.limit);
+    if (data.limit !== "" && limit === null) throw new Error("Enter a whole amount above 0.");
+    return StorageRepo.simpanPengaturan({ budgetMingguan: limit });
+  });
+
+const selectedType = () => document.querySelector("input[name=jenis]:checked").value;
+function fillCategories(selected) {
+  const saving = selectedType() === "alokasi_tabungan";
+  $("katLabel").textContent = saving ? "Savings goal" : "Category";
+  const options = (saving ? targets : categories.filter(c => c.jenis === selectedType())).map(c => new Option(c.nama, c.id));
+  if (!options.length) options.push(new Option(saving ? "Create a savings goal first" : "Add a category in Settings first", ""));
+  $("kategori").replaceChildren(...options);
+  if (selected) $("kategori").value = selected;
+}
+function openEditor(t, goalId) {
+  if (!ready) return;
+  editingId = t ? t.id : null;
+  $("editorTitle").textContent = t ? "Edit transaction" : "Add transaction";
+  document.querySelector(`input[name=jenis][value=${t ? t.jenis : goalId ? "alokasi_tabungan" : "pengeluaran"}]`).checked = true;
+  fillCategories(t ? t.kategoriId || t.targetId : goalId);
+  $("nominal").value = t ? t.nominal.toLocaleString("id-ID") : "";
+  $("tanggal").value = t ? t.tanggal : today();
+  $("catatan").value = t ? t.catatan || "" : "";
+  $("formError").textContent = "";
+  $("nominal").removeAttribute("aria-invalid");
+  $("editor").showModal();
+  $("nominal").focus();
+}
+
+let busy = false;
+async function save() {
+  if (busy) return;
+  const nominal = parseMoney($("nominal").value);
+  const valid = nominal !== null;
+  $("nominal").setAttribute("aria-invalid", String(!valid));
+  if (!valid) {
+    $("formError").textContent = "Enter a whole amount above 0, for example 50000 or 50.000.";
+    $("nominal").focus();
+    return;
+  }
+  const saving = selectedType() === "alokasi_tabungan";
+  const data = { jenis: selectedType(), nominal, kategoriId: saving ? null : $("kategori").value, targetId: saving ? $("kategori").value : null, tanggal: $("tanggal").value, catatan: $("catatan").value.trim() };
+  busy = true;
+  try {
+    if (editingId) await StorageRepo.ubahTransaksi(editingId, data);
+    else await StorageRepo.tambahTransaksi(data);
+    $("editor").close();
+    await refresh();
+  } catch (error) {
+    $("formError").textContent = "Could not save. " + error.message;
+  } finally {
+    busy = false;
+  }
+}
+
+let theme = "system";
+function applyTheme() {
+  if (theme === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", theme);
+}
+
+function renderPrefs() {
+  applyTheme();
+  for (const b of document.querySelectorAll("[data-theme-choice]")) b.setAttribute("aria-pressed", String(b.dataset.themeChoice === theme));
+  $("budgetNow").textContent = budget ? money.format(budget) + " per week" : "Turned off";
+  for (const [id, jenis] of [["catOut", "pengeluaran"], ["catIn", "pemasukan"]]) {
+    $(id).replaceChildren(...categories.filter(c => c.jenis === jenis).map(c => {
+      const li = el("li");
+      li.append(el("div", "", c.nama), actions(c.nama, [
+        ["Rename", () => categorySheet(jenis, c)],
+        ["Delete", () => askDelete("Delete this category?", c.nama, () => StorageRepo.hapusKategori(c.id))]
+      ]));
+      return li;
+    }));
+  }
+}
+const categorySheet = (jenis, c) => openSheet(c ? "Rename category" : "Add category",
+  [["nama", "Category name", "text", c && c.nama]],
+  data => {
+    if (categories.some(x => x.jenis === jenis && x.id !== (c && c.id) && x.nama.toLowerCase() === data.nama.toLowerCase())) throw new Error("That category already exists.");
+    return c ? StorageRepo.ubahKategori(c.id, { nama: data.nama }) : StorageRepo.tambahKategori({ nama: data.nama, jenis });
+  });
+
+function saveFile(filename, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = el("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function toCSV(rows) {
+  const cell = value => {
+    let text = String(value ?? "");
+    if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  return "\uFEFF" + rows.map(row => row.map(cell).join(",")).join("\r\n");
+}
+const note = text => { $("dataNote").textContent = text; };
+async function exportFile(build) {
+  note("");
+  try {
+    const [name, text, type] = await build();
+    saveFile(name, text, type);
+    note("Export ready: " + name);
+  } catch (error) {
+    note("Could not export. " + error.message);
+  }
+}
+const exportBackup = async () => [`my-bank-backup-${today()}.json`, JSON.stringify(await StorageRepo.exportJSON(), null, 2), "application/json"];
+const exportTransactions = async () => {
+  const kinds = { pemasukan: "Income", pengeluaran: "Expense", alokasi_tabungan: "Savings Allocation" };
+  return [`my-bank-transactions-${today()}.csv`, toCSV([["Date", "Type", "Category or goal", "Amount", "Note"],
+    ...transactions.map(t => [t.tanggal, kinds[t.jenis], t.jenis === "alokasi_tabungan" ? (targets.find(g => g.id === t.targetId) || {}).nama : categoryName(t), t.nominal, t.catatan])]), "text/csv"];
+};
+const exportLoans = async () => [`my-bank-loans-${today()}.csv`, toCSV([["Borrower", "Amount", "Description", "Date", "Status", "Paid date"],
+  ...debts.map(x => [x.nama, x.nominal, x.barang, x.tanggal, x.isLunas ? "Paid" : "Unpaid", x.tanggalLunas])]), "text/csv"];
+
+/* Drops temporary view state that may point at records which no longer exist. */
+function resetView() {
+  kept.clear();
+  $("toast").hidden = true;
+  undoAction = null;
+  for (const id of ["fMonth", "fType", "fCat", "fText"]) $(id).value = "";
+}
+async function importBackup() {
+  const file = $("impFile").files[0];
+  $("impFile").value = "";
+  if (!file) return;
+  note("");
+  try {
+    const result = await StorageRepo.importJSONMerge(await file.text());
+    resetView();
+    await refresh();
+    note(`Import complete: ${result.added} added, ${result.skipped} skipped, ${result.updated} renamed.`);
+  } catch (error) {
+    note("Import rejected, your data is unchanged. " + error.message);
+  }
+}
+function confirmWipe() {
+  openSheet("Type DELETE to confirm", [["word", "This cannot be undone", "text", ""]], async data => {
+    if (data.word !== "DELETE") throw new Error("Type DELETE in capital letters.");
+    await StorageRepo.hapusSemuaData();
+    resetView();
+  }, "Delete everything");
+}
+
+function route() {
+  const page = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  for (const id of PAGES) $(id).hidden = id !== page;
+  for (const a of document.querySelectorAll("nav a")) {
+    if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  scrollTo(0, 0);
+  kept.clear();
+  renderLoans();
+}
+
+document.querySelectorAll(".add").forEach(b => b.addEventListener("click", () => openEditor()));
+document.addEventListener("input", e => { if (e.target.dataset.money !== undefined) formatMoney(e.target); });
+document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => { loanFilter = b.dataset.filter; kept.clear(); renderLoans(); }));
+$("cleanup").addEventListener("click", () => { kept.clear(); renderLoans(); });
+for (const id of ["fMonth", "fType", "fCat"]) $(id).addEventListener("change", renderList);
+$("fText").addEventListener("input", renderList);
+$("fClear").addEventListener("click", () => { for (const id of ["fMonth", "fType", "fCat", "fText"]) $(id).value = ""; renderList(); });
+$("chartMonth").addEventListener("change", renderDonut);
+$("budgetPref").addEventListener("click", budgetSheet);
+document.querySelectorAll("[data-theme-choice]").forEach(b => b.addEventListener("click", async () => {
+  try {
+    await StorageRepo.simpanPengaturan({ tema: b.dataset.themeChoice });
+    await refresh();
+  } catch (error) {
+    showToast("Could not save the theme. " + error.message, null);
+  }
+}));
+document.querySelectorAll("[data-add-category]").forEach(b => b.addEventListener("click", () => categorySheet(b.dataset.addCategory)));
+$("expJson").addEventListener("click", () => exportFile(exportBackup));
+$("expTx").addEventListener("click", () => exportFile(exportTransactions));
+$("expLoans").addEventListener("click", () => exportFile(exportLoans));
+$("impBtn").addEventListener("click", () => $("impFile").click());
+$("impFile").addEventListener("change", importBackup);
+const askWipe = () => askDelete("Delete all data?", "Export a JSON backup first if you may need it again.", async () => { setTimeout(confirmWipe); });
+$("wipe").addEventListener("click", askWipe);
+$("brokenWipe").addEventListener("click", askWipe);
+$("rawBtn").addEventListener("click", async () => saveFile(`my-bank-raw-data-${today()}.txt`, (await StorageRepo.ambilDataMentah()) || "", "text/plain"));
+$("addGoal").addEventListener("click", () => goalSheet());
+$("addLoan").addEventListener("click", () => loanSheet());
+$("budgetBtn").addEventListener("click", budgetSheet);
+$("sheetSave").addEventListener("click", saveSheet);
+$("sheetCancel").addEventListener("click", () => $("sheet").close());
+$("sheet").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); saveSheet(); }
+});
+$("undo").addEventListener("click", async () => {
+  $("toast").hidden = true;
+  try { await undoAction(); } catch (error) { showToast("Could not undo. " + error.message, null); }
+});
+document.querySelectorAll("input[name=jenis]").forEach(r => r.addEventListener("change", () => fillCategories()));
+$("save").addEventListener("click", save);
+$("cancel").addEventListener("click", () => $("editor").close());
+$("editor").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); save(); }
+});
+$("keep").addEventListener("click", () => $("confirm").close());
+$("remove").addEventListener("click", async () => {
+  try {
+    await deleteAction();
+    $("confirm").close();
+    await refresh();
+  } catch (error) {
+    $("confirmError").textContent = "Could not delete. " + error.message;
+  }
+});
+addEventListener("hashchange", route);
+/* Keeps a second open tab from showing stale numbers. */
+addEventListener("storage", () => refresh().catch(storageProblem));
+addEventListener("focus", () => { if (ready) refresh().catch(storageProblem); });
+
+(async () => {
+  route();
+  try {
+    await StorageRepo.init();
+    await refresh();
+  } catch (error) {
+    storageProblem(error);
+  }
+})();
+</script>
+</body>
+</html>
