@@ -1,65 +1,66 @@
 # DESIGN.md: My Bank
 
-## 1. Identitas & Arah Visual
-- **Nama Aplikasi:** My Bank (Personal Savings Book — IDR).
-- **Bahasa UI:** Seluruh teks antarmuka dalam bahasa Inggris natural; format mata uang Rupiah (`Intl.NumberFormat('id-ID')`).
-- **Mood:** Tenang, dewasa, rapi, dan fokus pada keterbacaan angka uang. Terinspirasi dari palet buku catatan keuangan modern (slate navy, off-white hangat, teal, dan amber hangat).
-- **Prinsip Anti-Slop (Aktif Selama Pengerjaan):**
-  - Tanpa gradien ungu/biru neon, tanpa efek glassmorphism/blur berlebihan, tanpa animasi memantul yang tidak perlu.
-  - Tanpa teks eyebrow uppercase pucat di atas judul halaman dan tanpa kotak ikon seragam di setiap kartu KPI.
-  - Setiap elemen visual harus punya fungsi jelas untuk membaca saldo, budget, atau mencatat transaksi.
-  - Hindari duplikasi informasi (contoh: pemilih bulan hanya muncul sekali di area yang relevan, bukan berulang di header dan sub-header).
+## 1. Identity & Visual Direction
+- **App name:** My Bank (Personal Savings Book, IDR).
+- **UI language:** natural English; Rupiah format (`Intl.NumberFormat('id-ID')`).
+- **Mood:** calm, mature, tidy, focused on readable money figures. White and clean, with teal and warm amber.
+- **Anti-slop principles:**
+  - No neon purple or blue gradients, no heavy glassmorphism or blur, no unnecessary bouncing animation.
+  - No pale uppercase eyebrow text above page titles, and no identical icon boxes on every KPI card.
+  - Every visual element must help read the balance or budget, or record a transaction.
+  - Avoid duplicated information (for example, the month picker appears only once where it is relevant).
 
-## 2. Tipografi (100% Offline, System Sans-Serif)
-Tidak menggunakan font eksternal/CDN agar tetap tajam dan jalan offline di satu file `index.html`.
+## 2. Typography (Offline, System Sans-Serif)
+No external or CDN fonts, so text stays sharp and works offline.
 
 ```css
 --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 ```
 
-- **Angka Keuangan (Wajib):** Gunakan `font-variant-numeric: tabular-nums;` pada semua nominal Rupiah, tabel, grafik, dan persentase agar sejajar rapi.
-- **Ukuran Fleksibel:**
-  - Judul Halaman: `clamp(1.375rem, 2.5vw, 1.75rem)`, weight `700`, letter-spacing `-0.02em`.
-  - Angka Utama (`Available Balance`): `clamp(1.75rem, 5vw, 2.5rem)`, weight `700`, line-height `1.1`.
-  - Angka KPI Pendamping: `clamp(1.125rem, 2.5vw, 1.375rem)`, weight `600`.
-  - Body / Label / Input: `0.9375rem` (15px) di HP agar nyaman dibaca dan tidak memicu auto-zoom iOS Safari (input minimal `16px` / `1rem`).
-  - Teks Sekunder / Caption: `0.8125rem` (13px) minimum — hindari teks mikro di bawah 12px.
+- **Money figures (required):** `font-variant-numeric: tabular-nums;` on all Rupiah amounts, tables, charts, and percentages.
+- **Fluid sizes:**
+  - Page title: `clamp(1.375rem, 2.5vw, 1.75rem)`, weight `700`, letter-spacing `-0.02em`.
+  - `Available Balance`: `clamp(1.75rem, 5vw, 2.5rem)`, weight `700`, line-height `1.1`.
+  - Companion KPI figures: `clamp(1.125rem, 2.5vw, 1.375rem)`, weight `600`.
+  - Body and labels: `0.9375rem` (15px) on phones. Inputs at least `16px` to prevent iOS Safari auto-zoom.
+  - Secondary text and captions: at least `0.8125rem` (13px).
 
-## 3. Palet Warna & Tema (Default: `Light`)
-Seluruh warna dikontrol lewat CSS variables di `:root` (Light) dan `[data-theme="dark"]` (serta `@media (prefers-color-scheme: dark)` untuk mode `system`).
+## 3. Colour Palette & Themes (Default: `Light`)
+All colours are CSS variables on `:root` (Light) and `[data-theme="dark"]` (plus `@media (prefers-color-scheme: dark)` for `system`).
 
-### Mode Terang (Light)
+### Light
 ```css
 :root {
-  --bg-canvas: #FFFFFF;          /* Putih bersih */
-  --bg-surface: #FFFFFF;         /* Kartu & modal */
-  --bg-surface-muted: #F1F2F4;   /* Hover halus, input sekunder, track progress */
-  --bg-sidebar: #FFFFFF;         /* Sidebar dan bottom bar */
+  --bg-canvas: #FFFFFF;          /* clean white */
+  --bg-surface: #FFFFFF;         /* cards and modals */
+  --bg-surface-muted: #F1F2F4;   /* hover, secondary input, progress track */
+  --bg-sidebar: #FFFFFF;         /* sidebar and bottom bar */
   --text-sidebar: #17232B;
   --text-sidebar-muted: #4D5E69;
-  --sidebar-active-bg: #E3F2F0;  /* Teal lembut */
+  --sidebar-active-bg: #E3F2F0;  /* soft teal */
   --sidebar-active-text: #135F5A;
 
-  --text-primary: #17232B;       /* Kontras tinggi */
-  --text-secondary: #4D5E69;     /* Cukup kontras di luar ruangan */
+  --text-primary: #17232B;
+  --text-secondary: #4D5E69;
   --border-subtle: #E6E8EB;
 
-  --accent-primary: #1D7A74;     /* Teal — income, aman, tombol utama */
+  --accent-primary: #1D7A74;     /* teal: income, safe, primary button */
   --accent-primary-soft: #E3F2F0;
-  --accent-warning: #B8822E;     /* Amber — budget 80%-100%, pending */
+  --accent-warning: #B8822E;     /* amber: budget 80% to 100% */
   --accent-warning-soft: #FBF1DF;
-  --accent-danger: #B8423A;      /* Merah bata tenang — expense/overbudget */
+  --accent-warning-text: #8A5F1C; /* darker amber for text and bars, passes contrast on white */
+  --accent-danger: #B8423A;      /* brick red: expense, over budget */
   --accent-danger-soft: #FBEAE8;
 }
 ```
 
-### Mode Gelap (Dark — Bertingkat, Tidak Hitam Pekat)
+### Dark (layered, not pure black)
 ```css
 [data-theme="dark"] {
-  --bg-canvas: #0F1A22;          /* Dasar gelap slate */
-  --bg-surface: #172630;         /* Kartu terangkat satu tingkat */
-  --bg-surface-muted: #203340;   /* Input & track progress */
-  --bg-sidebar: #0B141A;         /* Lebih dalam dari canvas */
+  --bg-canvas: #0F1A22;
+  --bg-surface: #172630;
+  --bg-surface-muted: #203340;
+  --bg-sidebar: #0B141A;
   --text-sidebar: #E4ECF1;
   --text-sidebar-muted: #8FA4B2;
   --sidebar-active-bg: #143331;
@@ -78,46 +79,41 @@ Seluruh warna dikontrol lewat CSS variables di `:root` (Light) dan `[data-theme=
 }
 ```
 
-## 4. Layout & Navigasi Responsif
-- **5 Menu Utama (Sesuai `spec.md`):**
-  1. `Home` (Dashboard)
-  2. `Transactions`
-  3. `Goals` (Savings Goals)
-  4. `Loans` (Receivables)
-  5. `Settings`
-- **Desktop / Laptop (`>= 768px`):**
-  - Sidebar kiri tetap (`width: 240px`) dengan brand **My Bank**, 5 menu navigasi, dan indikator titik hijau `Saved on this device` di bagian bawah.
-  - Konten utama di kanan dengan `max-width: 1120px`, padding lega (`24px–32px`).
-- **Mobile / HP (`< 768px` termasuk iPhone 17):**
-  - Bottom bar: `Home`, `Transactions`, tombol `+`, `Goals`, `Loans`. `Settings` dibuka dari ikon di kanan atas Home dan ditutup dengan tombol `×`. Pakai `padding-bottom: env(safe-area-inset-bottom);` agar rapi di Safari iOS / Home Screen.
-  - **Tombol `+`:** Di tengah bottom bar (`56x56px`, `--accent-primary`). Ketuk untuk transaksi baru, tahan untuk opsi goal dan loan.
-  - Bebas scroll horizontal pada lebar layar `360px` ke atas.
+## 4. Layout & Responsive Navigation
+- **Five sections (per `spec.md`):** `Home`, `Transactions`, `Goals`, `Loans`, `Settings`.
+- **Desktop (`>= 768px`):**
+  - Fixed left sidebar (`240px`) with the **My Bank** brand, five menu items, and a green-dot `Saved on this device` indicator at the bottom.
+  - Main content with `max-width: 1120px` and generous padding (`24px` to `32px`).
+- **Phone (`< 768px`, including iPhone 17):**
+  - Bottom bar: `Home`, `Transactions`, `+`, `Goals`, `Loans`. `Settings` opens from the icon at the top right of Home and closes with `×`. Use `padding-bottom: env(safe-area-inset-bottom);`.
+  - **`+` button:** centre of the bottom bar (`56x56px`, `--accent-primary`). Tap for a new transaction, hold for goal and loan options.
+  - No horizontal scrolling from `360px` up.
 
-## 5. Komponen & Kepadatan
-- **Sudut Membulat (Radius):** Kartu `14px`, tombol & input `10px`, chip/badge `999px` (pill).
-- **Bayangan (Shadow):** Tipis dan minimal (`0 1px 3px rgba(15, 26, 34, 0.06)`), utamakan border `1px solid var(--border-subtle)` agar tetap bersih.
-- **Target Sentuh:** Semua tombol, item navigasi, checkbox piutang, dan tombol aksi wajib minimal `44px x 44px`.
-- **Gerak:** CSS dan View Transitions API saja, tanpa library dan tanpa pantulan. Semua mati saat Reduce Motion aktif.
-- **Ikon Home Screen:** tertanam di `index.html` sebagai data URI.
-- **Angka Rupiah** tidak boleh patah baris; kartu yang turun bila tidak muat.
-- **Kartu Utama `Available Balance` (Home):** latar teal lembut.
-  - Satu angka besar `Available Balance` (berwarna merah jika negatif).
-  - Tepat di bawahnya cukup 2 info kecil yang ringkas: `Locked savings: Rp ...` dan `Active loans: Rp ...` (tanpa kotak rincian panjang).
-- **Checklist Piutang Reversibel (`Loans`):**
-  - Item yang baru dicentang di filter `Active` tetap terlihat di tempat dengan teks dicoret lembut dan badge kecil `Marked as paid`.
-  - Item yang di-uncheck di filter `Paid` tetap terlihat sementara dengan badge `Marked as unpaid`.
-  - Munculkan toast bawah (di atas bottom bar di HP) berdurasi ±6 detik dengan tombol **Undo** yang kontras dan mudah diketuk.
+## 5. Components & Density
+- **Radius:** cards `14px`, buttons and inputs `10px`, chips `999px`.
+- **Shadow:** thin (`0 1px 3px rgba(15, 26, 34, 0.06)`); prefer `1px solid var(--border-subtle)`.
+- **Touch targets:** at least `44px x 44px` for all buttons, menu items, loan checkboxes, and actions.
+- **Motion:** CSS and the View Transitions API only, no libraries or bouncing. All off with Reduce Motion.
+- **Home Screen icon:** embedded in `index.html` as a data URI.
+- **Rupiah figures** never break across lines; cards wrap instead.
+- **`Available Balance` card (Home):** soft teal background.
+  - One large figure (red if negative).
+  - Just below it, two short lines: `Locked savings: Rp ...` and `Active loans: Rp ...`.
+- **Reversible loan checklist (`Loans`):**
+  - A newly ticked item in `Active` stays in place, struck through, with a `Marked as paid` badge.
+  - An unticked item in `Paid` stays temporarily with a `Marked as unpaid` badge.
+  - A bottom toast (above the bar on phones) lasts about 6 seconds with a high-contrast **Undo** button.
 
-## 6. Grafik (SVG Murni, Ramah Rupiah)
-- **Donut Chart (Spending Breakdown):**
-  - Di tengah donut tampilkan angka total pengeluaran yang **disingkat** (contoh: `Rp 2.7M` atau `Rp 450K`) agar tidak menabrak pinggiran lingkaran.
-  - Legenda diletakkan di samping (desktop) atau di bawah (mobile) dengan **nama kategori penuh, persentase, dan nominal Rupiah lengkap**.
-- **Bar Chart (Income vs Expenses — 6 Bulan Terakhir):**
-  - Dua batang berdampingan per bulan: Income (`--accent-primary`) dan Expenses (`--accent-warning` atau `--accent-danger`).
-  - Sumbu Y menggunakan singkatan Rupiah yang rapi (`0`, `500K`, `2M`).
-  - Berikan empty state ramah saat belum ada data transaksi.
+## 6. Charts (Pure SVG, Rupiah Friendly)
+- **Donut (spending breakdown):**
+  - The centre shows a **shortened** total (for example `Rp 2.7M` or `Rp 450K`).
+  - Legend beside it (desktop) or below (phone) with **full category name, percentage, and full Rupiah amount**.
+- **Bar chart (income vs expenses, last 6 months):**
+  - Two bars per month: income (`--accent-primary`) and expenses (`--accent-warning` or `--accent-danger`).
+  - Short Rupiah labels on the Y axis (`0`, `500K`, `2M`).
+  - A friendly empty state when there is no data.
 
-## 7. Checklist Kualitas (iOS & Aksesibilitas)
-- Semua input form memiliki `font-size: 16px` minimal (mencegah auto-zoom di iOS Safari).
-- Fokus keyboard terlihat jelas (`outline: 2px solid var(--accent-primary)`).
-- Kontras teks utama dan sekunder tetap terbaca jelas baik di mode terang maupun gelap.
+## 7. Quality Checklist (iOS & Accessibility)
+- All inputs have at least `font-size: 16px`.
+- Visible keyboard focus (`outline: 2px solid var(--accent-primary)`).
+- Primary and secondary text stay readable in both light and dark modes.

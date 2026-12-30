@@ -1,162 +1,105 @@
 # spec.md: Personal Savings Book Web App
 
-## 1. Tujuan & Masalah
+## 1. Goals & Problem
 
-Web buku tabungan pribadi dalam mata uang Rupiah untuk mencatat pemasukan, pengeluaran, alokasi tabungan, batas budget mingguan, dan piutang (uang yang dipinjamkan ke orang lain) dalam satu file `index.html`.
-Masalah utama yang diselesaikan: mencegah lupa siapa saja yang masih berutang, menjaga pengeluaran mingguan tidak kebablasan, dan memisahkan uang yang benar-benar bebas dipakai dari uang yang dikunci ke tabungan atau masih di tangan orang lain.
+A personal savings book in Indonesian Rupiah for recording income, expenses, savings allocations, a weekly budget limit, and receivables (money lent to others), all in a single `index.html` file.
+Main problems solved: never forgetting who still owes money, keeping weekly spending under control, and separating money that is truly free to spend from money locked in savings or still held by others.
 
-## 2. Target & Batasan Versi 1
+## 2. Version 1 Scope & Constraints
 
-**Target (In Scope):**
+**In Scope:**
 
-* Murni 1 file `index.html` (HTML5, CSS3, Vanilla JS), tanpa framework, backend, build tool, atau library eksternal.
+* A single `index.html` file (HTML5, CSS3, Vanilla JS) with no framework, backend, build tool, or external library.
+* Runs on mobile browsers (including iOS Safari / Add to Home Screen after hosting on GitHub Pages) and on laptops. Opening the local file works offline; offline use of the hosted page is not guaranteed because there is no service worker.
+* One total balance (`Available Balance`), initially stored in `localStorage` through a single async-ready data layer (`StorageRepo`) so it can later move to a database such as Supabase without reworking the UI.
+* Starts empty, with no sample transactions, goals, or loans.
+* Light and dark modes through CSS variables, mobile-first, minimum 44px touch targets.
+* **UI language:** all text in the app (menus, buttons, labels, validation messages, empty states, default categories, toasts, and CSV headers) **must be natural English**, while currency stays **Rupiah (IDR)** using `Intl.NumberFormat('id-ID')`.
 
-* Berjalan offline di browser HP (termasuk Safari iOS / Add to Home Screen setelah di-host di GitHub Pages) dan laptop.
+**Non-Goals (v1):**
 
-* Satu saldo total (`Available Balance`) dengan penyimpanan awal `localStorage` lewat satu data layer async-ready (`StorageRepo`) agar nanti bisa migrasi ke database seperti Supabase tanpa merombak UI.
+* Multiple wallets or accounts and transfers between them.
+* The user's own debts to others (receivables only).
+* Per-category budget limits.
+* Automatic recurring transactions.
+* Multiple currencies.
+* CSV import.
+* Login, cloud sync, and backend.
+* Automatic sample or demo data.
+* A multi-file PWA split (`manifest.json` and `sw.js`).
 
-* Mulai dari kondisi kosong tanpa data transaksi, target, atau piutang contoh.
+**Anti-Goals (counts as failure even if it runs):**
 
-* Mode terang dan gelap lewat CSS variables, mobile-first, area klik minimal 44px.
+* Money allocated to savings or lent to others is counted as spending in the monthly chart or weekly budget.
+* Marking a loan paid (or unpaid) throws off the balance or creates a duplicate transaction row.
+* A freshly ticked loan disappears immediately or is locked permanently, making a mistaken tick hard to undo.
+* UI code reads or writes `localStorage`, or calls `JSON.parse`, outside `StorageRepo`.
+* A corrupted JSON backup overwrites or deletes healthy existing data.
 
-* **Bahasa antarmuka (UI):** Seluruh teks tampilan di dalam aplikasi web (menu, tombol, label, pesan validasi, empty state, kategori bawaan, toast, dan header CSV) **wajib menggunakan bahasa Inggris yang natural**, sementara format mata uang tetap **Rupiah (IDR)** dengan `Intl.NumberFormat('id-ID')`.
+## 3. Chosen Technical Approach
 
-**Di Luar Lingkup (Non-Goals v1):**
+1. **A separate `debts` collection instead of merging into `transactions`:**
+   Changing paid status only updates `isLunas` and `tanggalLunas`, then the balance is recalculated from the formula. This avoids duplicated rows or a stuck balance when a mistaken tick is reverted.
+2. **A single `index.html` instead of a multi-file PWA:**
+   One file is easier to run, back up, and maintain through a Claude chat without files drifting out of sync. It can still be added to an iPhone 17 Home Screen after hosting on GitHub Pages, keeping it apart from Safari's 7-day storage cleanup.
 
-* Multi dompet/rekening dan transfer antar dompet.
+## 4. Formulas & Business Rules
 
-* Catatan utang pribadi pengguna ke orang lain (hanya piutang / receivables).
+Field names and enum values are in Indonesian because the code and saved data use them.
 
-* Batas budget per kategori.
-
-* Transaksi berulang otomatis.
-
-* Multi mata uang.
-
-* Import CSV.
-
-* Login, sinkronisasi cloud, dan backend.
-
-* Data contoh/demo otomatis.
-
-* Pemecahan PWA multi-file (`manifest.json` dan `sw.js`).
-
-**Anti-Goals (Dianggap Gagal Walau Jalan):**
-
-* Uang yang dialokasikan ke tabungan atau dipinjamkan ke orang lain ikut terhitung sebagai pengeluaran di grafik bulanan atau budget mingguan.
-
-* Centang lunas piutang (atau batal centang) menyebabkan saldo meleset atau memunculkan baris transaksi duplikat.
-
-* Item piutang yang baru dicentang langsung hilang dari layar atau terkunci permanen sehingga salah centang susah dibatalkan.
-
-* Kode UI membaca/menulis `localStorage` atau `JSON.parse` langsung di luar `StorageRepo`.
-
-* File backup JSON yang rusak menimpa atau menghapus data lama yang masih sehat.
-
-## 3. Pendekatan Teknis yang Dipilih
-
-1. **Penyimpanan piutang terpisah (`debts`) dibanding digabung ke `transactions`:**
-   Piutang disimpan di koleksi `debts` sendiri. Status lunas cukup mengubah `isLunas` dan `tanggalLunas`, lalu saldo dihitung ulang dari rumus. Cara ini menghindari bug duplikasi baris atau saldo nyangkut saat pengguna salah centang lalu membatalkannya.
-
-2. **Satu file `index.html` dibanding multi-file PWA:**
-   Satu file lebih gampang dijalankan, di-backup, dan dirawat lewat chat Claude tanpa kehilangan sinkronisasi antar file. Tetap bisa ditaruh ke Home Screen iPhone 17 setelah di-host di GitHub Pages agar terpisah dari pembersihan cache Safari 7 hari.
-
-## 4. Rumus & Aturan Bisnis
-
-* **Available Balance (`Saldo Tersedia`):** `totalPemasukan - totalPengeluaran - totalAlokasi - piutangAktif`
-
-  * `totalPemasukan`: jumlah nominal transaksi dengan `jenis === "pemasukan"`.
-
-  * `totalPengeluaran`: jumlah nominal transaksi dengan `jenis === "pengeluaran"`.
-
-  * `totalAlokasi`: jumlah nominal transaksi dengan `jenis === "alokasi_tabungan"`.
-
-  * `piutangAktif`: jumlah nominal data di `debts` dengan `isLunas === false`.
-
-  * Saldo boleh bernilai negatif (tetap izinkan simpan input jika saldo awal belum dicatat, tampilkan indikator merah).
-
-* **Locked Savings (`Tabungan Terkunci`):** sama dengan `totalAlokasi`.
-
-* **Status Lunas Piutang:**
-
-  * `isLunas` tidak pernah dikunci permanen dan bebas diubah bolak-balik (`true` / `false`).
-
-  * Saat dicentang lunas, `tanggalLunas` diisi tanggal kalender lokal hari ini; saat di-uncheck, `tanggalLunas` dikosongkan (`null`).
-
-  * Jika pengguna menekan `Undo` lewat toast, `isLunas` dan `tanggalLunas` dikembalikan persis ke nilai sebelumnya (menjaga tanggal lunas lama jika terjadi salah uncheck).
-
-* **Weekly Budget (`Budget Mingguan`):** 1 batas total pengeluaran untuk minggu berjalan (Senin 00:00 sampai Minggu 23:59 waktu lokal). Hanya menghitung `jenis === "pengeluaran"`.
-
-  * Status aman: di bawah 80%.
-
-  * Peringatan: 80% sampai 100%.
-
-  * Overbudget: di atas 100%.
-
-  * Jika `budgetMingguan` bernilai `null`, tampilkan ajakan atur budget (`Set weekly budget`).
-
-* **Alokasi Tabungan & Target:**
-
-  * Progres tiap target = jumlah nominal transaksi `alokasi_tabungan` yang memiliki `targetId` sesuai.
-
-  * Edit atau hapus transaksi `alokasi_tabungan` langsung memperbarui Available Balance dan progres target.
-
-  * Target tidak bisa dihapus selama masih ada transaksi `alokasi_tabungan` yang merujuk padanya (tampilkan pesan agar alokasi dihapus atau dialihkan dulu).
-
-* **Kategori:**
-
-  * Mulai dari kategori bawaan minimal dalam bahasa Inggris agar pengguna bisa langsung mencatat tanpa hambatan (bukan data transaksi contoh):
-
+* **Available Balance:** `totalPemasukan - totalPengeluaran - totalAlokasi - piutangAktif`
+  * `totalPemasukan` (total income): sum of transactions with `jenis === "pemasukan"`.
+  * `totalPengeluaran` (total expenses): sum of transactions with `jenis === "pengeluaran"`.
+  * `totalAlokasi` (total allocations): sum of transactions with `jenis === "alokasi_tabungan"`.
+  * `piutangAktif` (active loans): sum of `debts` entries with `isLunas === false`.
+  * The balance may be negative (still allow saving if the starting balance has not been recorded, and show a red indicator).
+* **Locked Savings:** equals `totalAlokasi`.
+* **Loan paid status:**
+  * `isLunas` is never locked and can be toggled freely (`true` / `false`).
+  * When ticked as paid, `tanggalLunas` is set to today's local calendar date; when unticked, it is cleared (`null`).
+  * `Undo` on the toast restores the exact previous `isLunas` and `tanggalLunas` (keeping the old paid date after a mistaken untick).
+* **Weekly Budget:** one total spending limit for the current week (Monday 00:00 to Sunday 23:59 local time). Only `jenis === "pengeluaran"` counts.
+  * Safe: below 80%.
+  * Warning: 80% to 100%.
+  * Over budget: above 100%.
+  * If `budgetMingguan` is `null`, show a `Set weekly budget` prompt.
+* **Savings allocations & goals:**
+  * A goal's progress is the sum of `alokasi_tabungan` transactions with a matching `targetId`.
+  * Editing or deleting an allocation immediately updates Available Balance and goal progress.
+  * A goal cannot be deleted while any allocation still refers to it (ask the user to delete or move those allocations first).
+* **Categories:**
+  * Start with minimal English default categories so the user can record right away (these are not sample transactions):
     * Expense (`pengeluaran`): Food & Drink, Transport, Essentials, Entertainment, Others.
-
     * Income (`pemasukan`): Allowance, Salary, Others.
+  * The user can add, rename, and delete categories.
+  * A category in use cannot be deleted (show a clear refusal message).
+* **Dates & amounts:**
+  * `tanggal` and `tanggalLunas` are local calendar date strings `YYYY-MM-DD` (avoid `toISOString().slice(0, 10)` so dates do not shift in WIB/UTC+7).
+  * `createdAt`, `updatedAt`, and `exportedAt` use ISO 8601 UTC (`toISOString()`).
+  * All Rupiah amounts are stored as positive integers (`> 0`) and displayed with `Intl.NumberFormat('id-ID')`.
+  * IDs are UUIDs from `crypto.randomUUID()` with a UUID v4 fallback.
 
-  * Pengguna bisa tambah, ubah nama, dan hapus kategori.
-
-  * Kategori tidak bisa dihapus selama masih dipakai transaksi (tampilkan pesan penolakan yang jelas dalam bahasa Inggris).
-
-* **Tanggal & Nominal:**
-
-  * `tanggal` dan `tanggalLunas` disimpan sebagai string tanggal kalender lokal `YYYY-MM-DD` (hindari `toISOString().slice(0, 10)` agar tanggal tidak bergeser di zona waktu WIB/UTC+7).
-
-  * `createdAt`, `updatedAt`, dan `exportedAt` memakai ISO 8601 UTC (`toISOString()`).
-
-  * Semua nominal Rupiah disimpan sebagai integer positif (`> 0`) dan ditampilkan dengan `Intl.NumberFormat('id-ID')`.
-
-  * ID memakai UUID via `crypto.randomUUID()` dengan fallback generator UUID v4.
-
-## 5. Skema Data (`localStorage` key: `buku_tabungan_data`)
+## 5. Data Schema (`localStorage` key: `buku_tabungan_data`)
 
 ```
 {
   "schemaVersion": 1,
   "exportedAt": "2026-12-28T07:30:00.000Z",
   "categories": [
-    {
-      "id": "uuid",
-      "nama": "Food & Drink",
-      "jenis": "pengeluaran",
-      "createdAt": "iso-string"
-    }
+    { "id": "uuid", "nama": "Food & Drink", "jenis": "pengeluaran", "createdAt": "iso-string" }
   ],
   "targets": [
-    {
-      "id": "uuid",
-      "nama": "Emergency Fund",
-      "nominalTarget": 5000000,
-      "createdAt": "iso-string",
-      "updatedAt": "iso-string"
-    }
+    { "id": "uuid", "nama": "Emergency Fund", "nominalTarget": 5000000, "createdAt": "iso-string", "updatedAt": "iso-string" }
   ],
   "transactions": [
     {
       "id": "uuid",
       "jenis": "pemasukan | pengeluaran | alokasi_tabungan",
       "nominal": 50000,
-      "kategoriId": "uuid-atau-null-jika-alokasi",
-      "targetId": "uuid-atau-null-jika-bukan-alokasi",
+      "kategoriId": "uuid-or-null-for-allocations",
+      "targetId": "uuid-or-null-if-not-an-allocation",
       "tanggal": "YYYY-MM-DD",
-      "catatan": "opsional",
+      "catatan": "optional",
       "createdAt": "iso-string",
       "updatedAt": "iso-string"
     }
@@ -174,155 +117,90 @@ Masalah utama yang diselesaikan: mencegah lupa siapa saja yang masih berutang, m
       "updatedAt": "iso-string"
     }
   ],
-  "settings": {
-    "budgetMingguan": null,
-    "tema": "light",
-    "lastBackupAt": null
-  }
+  "settings": { "budgetMingguan": null, "tema": "light", "lastBackupAt": null }
 }
-
 ```
 
-Catatan: `exportedAt` hanya disertakan di file export JSON. `lastBackupAt` (ISO 8601 UTC atau `null`) bersifat opsional, data lama tanpa field ini tetap valid tanpa migrasi.
-
-## 6. Kontrak Data Layer (`StorageRepo`)
-
-Seluruh baca-tulis `localStorage` wajib melalui satu objek/modul `StorageRepo` yang mengembalikan Promise (siap `async/await`):
-
-* `init()` dan migrasi otomatis berdasarkan `schemaVersion`.
-
-* Transaksi: `ambilTransaksi()`, `tambahTransaksi(data)`, `ubahTransaksi(id, data)`, `hapusTransaksi(id)`.
-
-* Kategori: `ambilKategori()`, `tambahKategori(data)`, `ubahKategori(id, data)`, `hapusKategori(id)`.
-
-* Target: `ambilTarget()`, `tambahTarget(data)`, `ubahTarget(id, data)`, `hapusTarget(id)`.
-
-* Piutang: `ambilPiutang()`, `tambahPiutang(data)`, `ubahPiutang(id, data)`, `toggleLunasPiutang(id)`, `hapusPiutang(id)`.
-
-* Pengaturan: `ambilPengaturan()`, `simpanPengaturan(data)`.
-
-* Utilitas: `exportJSON()`, `importJSONMerge(obj)`, `hapusSemuaData()`, `ambilDataMentah()` (untuk menyelamatkan data rusak).
-
-Validasi wajib dilakukan baik di form UI maupun di dalam `StorageRepo`.
-
-## 7. Fitur & Perilaku Layar (All UI Copy in English)
-
-1. **Dashboard (`Home`):**
-
-   * Pengingat backup jika ada data dan backup JSON terakhir belum ada atau sudah 7 hari atau lebih (tombol `Back up now`). Tanggal dicatat saat unduhan dimulai.
-
-   * Daftar 5 `Recent transactions` dengan tautan `See all`.
-
-   * Di HP, tahan tombol `+` untuk membuka `Add transaction`, `Add goal`, `Add loan`.
-
-   * Angka utama: `Available Balance`.
-
-   * Info pendamping kecil: `Locked Savings` dan `Active Loans`.
-
-   * Ringkasan bulan berjalan: `Income this month` dan `Expenses this month`.
-
-   * Kartu `Weekly Budget`: angka terpakai, batas, sisa/lebih, progress bar, dan indikator warna.
-
-   * 2 grafik tanpa library eksternal (SVG atau Canvas):
-
-     * Bar chart: perbandingan income vs expense per bulan (6 bulan terakhir).
-
-     * Category breakdown chart: porsi pengeluaran per kategori untuk bulan yang dipilih.
-
-   * Empty state yang jelas saat belum ada transaksi atau belum ada pengeluaran.
-
-2. **Transactions (`Transaksi`):**
-
-   * Form tambah/ubah untuk `Income`, `Expense`, dan `Savings Allocation` (form otomatis menyesuaikan field `kategoriId` atau `targetId`).
-
-   * Filter: bulan (`YYYY-MM` atau `All`), jenis, kategori, dan pencarian teks (`catatan` atau nama kategori).
-
-   * Urutan default: `tanggal` terbaru, lalu `createdAt` terbaru.
-
-   * Tombol edit dan delete (hapus dengan konfirmasi).
-
-3. **Savings Goals (`Target Tabungan`):**
-
-   * CRUD target (name, target amount).
-
-   * Tampilkan terkumpul, sisa, persentase, dan tombol cepat `Allocate Funds` (membuka form `alokasi_tabungan` dengan target terpilih).
-
-4. **Loans / Receivables (`Piutang`):**
-
-   * CRUD catatan piutang (`nama`, `nominal`, `barang`, `tanggal`).
-
-   * Filter: `Active`, `Paid`, `All`.
-
-   * Checklist lunas reversibel (bisa di-uncheck kapan saja, tidak pernah dikunci permanen):
-
-     * Saat dicentang di filter `Active`, `isLunas` langsung diset `true`, `tanggalLunas` diisi tanggal lokal hari ini, dan `Available Balance` langsung berubah, tetapi **item tidak langsung hilang dari layar**. Item tetap bertahan di tempat (melalui state tampilan sementara di memori UI, tidak disimpan di `localStorage`) dengan gaya dicoret lembut dan label `Marked as paid`.
-
-     * Perilaku serupa berlaku saat di-uncheck di filter `Paid`: item tetap bertahan sementara dengan label `Marked as unpaid` agar aman jika kepencet lagi.
-
-     * Daftar baru dirapikan mengikuti filter saat pengguna menekan tombol `Clean up list`, berpindah filter/tab, atau memuat ulang halaman.
-
-     * Setiap perubahan status memunculkan toast singkat (sekitar 6 detik) bertombol **Undo** yang mengembalikan `isLunas` dan `tanggalLunas` sebelumnya untuk item tersebut (via `ubahPiutang`), lalu menghapus item dari state tampilan sementara.
-
-     * Di filter `All`, item tetap berada di daftar sambil memperbarui tampilan status secara langsung.
-
-5. **Settings & Data (`Pengaturan & Data`):**
-
-   * Ubah batas `budgetMingguan` (atau kosongkan untuk menonaktifkan).
-
-   * Kelola kategori kustom (income dan expense).
-
-   * Ganti tema: `Light` (default), `Dark`, `System`.
-
-   * Jika data tersimpan rusak, tampilkan layar pemulihan: `Download saved data` dan `Delete all data`.
-
-   * **Export JSON:** unduh seluruh data lengkap dengan `schemaVersion` dan `exportedAt`.
-
-   * **Import JSON (mode gabung):** validasi struktur, `schemaVersion`, tipe data, nominal integer `> 0`, format tanggal, dan integritas referensi `kategoriId`/`targetId`. Jika ada yang rusak, tolak seluruh file tanpa mengubah data lama. Jika valid, gabungkan berurutan (`categories`, `targets`, `transactions`, `debts`) dengan mengabaikan `id` yang sudah ada. Untuk `settings.budgetMingguan`, pakai nilai dari file hanya jika saat ini masih `null`. Tampilkan ringkasan jumlah item ditambahkan vs dilewati.
-
-   * **Export CSV:** tombol terpisah untuk CSV Transactions dan CSV Loans. Sertakan UTF-8 BOM agar karakter terbaca rapi di Excel, dan amankan sel teks yang diawali `=`, `+`, `-`, atau `@` dengan awalan `'` (anti formula injection).
-
-   * **Delete All Data:** konfirmasi 2 langkah (untuk reset bersih sebelum restore dari file backup JSON). Setelah hapus, kembalikan kategori bawaan minimal dalam bahasa Inggris agar aplikasi tetap siap pakai.
-
-## 8. Hal yang Diserahkan ke Builder
-
-* Palet warna persis mode terang/gelap (selama kontras teks terbaca jelas dan konsisten via CSS variables).
-
-* Tata letak detail navigasi (tab bawah di HP, sidebar atau bar atas di laptop).
-
-* Gaya grafik (SVG batang + donat atau bar horizontal) selama responsif dan tidak terpotong di layar 360px.
-
-* Teks copy pesan validasi dan empty state dalam bahasa Inggris natural.
-
-## 9. Rencana Bangun Bertahap (Agar Kode Tidak Terpotong)
-
-1. **Tahap 1 (Pondasi & Transaksi):** Struktur `index.html`, CSS variables terang/gelap, navigasi responsif, `StorageRepo` lengkap + migrasi skema + kategori bawaan bahasa Inggris, CRUD transaksi dasar, dan Dashboard dengan angka saldo.
-
-2. **Tahap 2 (Target, Budget, Piutang):** Tab Savings Goals + jenis transaksi `alokasi_tabungan`, kartu Weekly Budget (Senin-Minggu), dan tab Loans (`debts` + checklist lunas reversibel dengan item bertahan sementara, tombol `Clean up list`, dan toast `Undo`) terhubung ke rumus Available Balance.
-
-3. **Tahap 3 (Filter & Grafik):** Filter riwayat transaksi (bulan, jenis, kategori, cari teks) dan 2 grafik SVG/Canvas (batang bulanan + porsi kategori).
-
-4. **Tahap 4 (Backup, Reset & Audit):** Export/import JSON mode gabung dengan validasi ketat, export CSV transaksi dan piutang, Delete All Data 2 langkah, cek anti-XSS, sentuhan minimal 44px, dan rapi di Safari iOS.
-
-Tiap tahap wajib menghasilkan `index.html` utuh yang langsung jalan tanpa merusak skema atau fitur tahap sebelumnya.
-
-## 10. Daftar Cek Selesai (Acceptance Criteria)
-
-* Seluruh teks UI tampil dalam bahasa Inggris yang konsisten (tidak ada sisa teks bahasa Indonesia di tampilan aplikasi).
-
-* Pertama kali dibuka, daftar transaksi, target, dan piutang kosong (tanpa data contoh), dan semua tombol empty state jalan.
-
-* Tambah pemasukan Rp100.000, pengeluaran Rp20.000, alokasi tabungan Rp30.000, dan piutang Rp25.000 -> Available Balance tampil Rp25.000, Locked Savings Rp30.000, Active Loans Rp25.000.
-
-* Centang lunas piutang Rp25.000 -> Available Balance jadi Rp50.000, grafik bulanan dan budget mingguan tidak berubah. Batalkan centang -> kembali ke Rp25.000.
-
-* Di filter `Active`, saat piutang dicentang lunas, item tetap terlihat (dicoret + label `Marked as paid`), bisa langsung di-uncheck, toast `Undo` mengembalikan status dan `tanggalLunas` sebelumnya, dan item baru pindah ke filter `Paid` setelah tekan `Clean up list`, pindah filter/tab, atau muat ulang halaman.
-
-* Di filter `Paid`, piutang tetap bebas di-uncheck kapan saja dan tidak langsung hilang (label `Marked as unpaid`) sampai dirapikan, pindah filter/tab, atau muat ulang halaman; jika lalu tekan `Undo`, `tanggalLunas` lama tetap kembali utuh.
-
-* Pengeluaran hari Minggu jam 23:00 masuk budget minggu ini; hari Senin 00:01 masuk minggu baru.
-
-* Import file JSON rusak ditolak dengan pesan error dan data lama tetap utuh.
-
-* Import file JSON yang sama dua kali tidak menghasilkan duplikat.
-
-* Tidak ada pemanggilan `localStorage` atau `JSON.parse` di luar `StorageRepo`.
+`exportedAt` is only included in exported JSON files. `lastBackupAt` (ISO 8601 UTC or `null`) is optional; older data without it stays valid with no migration.
+
+## 6. Data Layer Contract (`StorageRepo`)
+
+All `localStorage` reads and writes must go through one `StorageRepo` object that returns Promises (`async/await` ready):
+
+* `init()` and automatic migration based on `schemaVersion`.
+* Transactions: `ambilTransaksi()`, `tambahTransaksi(data)`, `ubahTransaksi(id, data)`, `hapusTransaksi(id)`.
+* Categories: `ambilKategori()`, `tambahKategori(data)`, `ubahKategori(id, data)`, `hapusKategori(id)`.
+* Goals: `ambilTarget()`, `tambahTarget(data)`, `ubahTarget(id, data)`, `hapusTarget(id)`.
+* Loans: `ambilPiutang()`, `tambahPiutang(data)`, `ubahPiutang(id, data)`, `toggleLunasPiutang(id)`, `hapusPiutang(id)`.
+* Settings: `ambilPengaturan()`, `simpanPengaturan(data)`.
+* Utilities: `exportJSON()`, `importJSONMerge(obj)`, `hapusSemuaData()`, `ambilDataMentah()` (to rescue damaged data).
+
+Validation is required both in the UI forms and inside `StorageRepo`.
+
+## 7. Screens & Behaviour
+
+1. **Home (dashboard):**
+   * Backup reminder when there is data and no JSON backup yet, or the last one is 7 or more days old (`Back up now` button). The date is recorded when the download starts.
+   * The 5 most recent transactions with a `See all` link.
+   * On phones, hold the `+` button to open `Add transaction`, `Add goal`, `Add loan`.
+   * Main figure: `Available Balance`.
+   * Small companion figures: `Locked Savings` and `Active Loans`.
+   * Current month summary: `Income this month` and `Expenses this month`.
+   * `Weekly Budget` card: amount used, limit, remaining or excess, progress bar, and colour indicator.
+   * Two charts without external libraries (SVG or Canvas): monthly income vs expenses (last 6 months) and spending share per category for a chosen month.
+   * Clear empty states when there are no transactions or expenses.
+2. **Transactions:**
+   * Add and edit form for `Income`, `Expense`, and `Savings Allocation` (the form switches between `kategoriId` and `targetId`).
+   * Filters: month (`YYYY-MM` or `All`), type, category, and text search (`catatan` or category name).
+   * Default order: newest `tanggal`, then newest `createdAt`.
+   * Edit and delete buttons (delete asks for confirmation).
+3. **Savings Goals:**
+   * Create, read, update, delete goals (name, target amount).
+   * Show saved amount, remaining, percentage, and an `Allocate Funds` shortcut that opens an `alokasi_tabungan` form with the goal selected.
+4. **Loans (receivables):**
+   * Create, read, update, delete loan records (`nama`, `nominal`, `barang`, `tanggal`).
+   * Filters: `Active`, `Paid`, `All`.
+   * Reversible paid checkbox (can be unticked at any time):
+     * Ticking in `Active` sets `isLunas` to `true`, sets `tanggalLunas` to today, and updates `Available Balance` at once, but **the item does not disappear**. It stays in place (temporary in-memory UI state, not saved) struck through with a `Marked as paid` label.
+     * Unticking in `Paid` behaves the same, with a `Marked as unpaid` label.
+     * The list is tidied when the user presses `Clean up list`, switches filter or tab, or reloads.
+     * Every status change shows a toast (about 6 seconds) with **Undo**, which restores the previous `isLunas` and `tanggalLunas` (via `ubahPiutang`) and removes the item from the temporary state.
+     * In `All`, the item stays in the list and its status updates directly.
+5. **Settings & Data:**
+   * Change `budgetMingguan` (or leave it empty to turn it off).
+   * Manage custom income and expense categories.
+   * Theme: `Light` (default), `Dark`, `System`.
+   * If saved data is damaged, show a recovery screen with `Download saved data` and `Delete all data`.
+   * **Export JSON:** download all data with `schemaVersion` and `exportedAt`.
+   * **Import JSON (merge):** validate structure, `schemaVersion`, data types, integer amounts `> 0`, date formats, and `kategoriId`/`targetId` references. If anything is invalid, reject the whole file and change nothing. If valid, merge in order (`categories`, `targets`, `transactions`, `debts`), skipping existing IDs. Use the file's `settings.budgetMingguan` only if the current value is `null`. Show how many items were added and skipped.
+   * **Export CSV:** separate buttons for Transactions and Loans. Include a UTF-8 BOM for Excel, and prefix text cells starting with `=`, `+`, `-`, or `@` with `'` (formula injection protection).
+   * **Delete All Data:** two-step confirmation. Afterwards, restore the default categories.
+
+## 8. Left to the Builder
+
+* Exact light and dark palettes (readable contrast, consistent via CSS variables).
+* Detailed navigation layout (bottom bar on phones, sidebar or top bar on laptops).
+* Chart style, as long as it is responsive and not clipped at 360px.
+* Wording of validation messages and empty states in natural English.
+
+## 9. Staged Build Plan
+
+1. **Stage 1 (Foundation & Transactions):** `index.html` structure, light and dark CSS variables, responsive navigation, full `StorageRepo` with schema migration and default categories, basic transaction CRUD, and a dashboard with the balance.
+2. **Stage 2 (Goals, Budget, Loans):** Savings Goals tab and `alokasi_tabungan` type, Weekly Budget card, and Loans tab with reversible checklist, `Clean up list`, and `Undo`, connected to the balance formula.
+3. **Stage 3 (Filters & Charts):** transaction filters and two SVG/Canvas charts.
+4. **Stage 4 (Backup, Reset & Audit):** JSON export/import with strict validation, CSV export, two-step Delete All Data, XSS check, 44px targets, and iOS Safari polish.
+
+Each stage must produce a complete, runnable `index.html` without breaking earlier schema or features.
+
+## 10. Acceptance Criteria
+
+* All UI text is consistent English.
+* On first open, transactions, goals, and loans are empty, and all empty-state buttons work.
+* Add income Rp100,000, expense Rp20,000, allocation Rp30,000, and loan Rp25,000: Available Balance shows Rp25,000, Locked Savings Rp30,000, Active Loans Rp25,000.
+* Mark the Rp25,000 loan paid: Available Balance becomes Rp50,000, monthly chart and weekly budget unchanged. Untick it: back to Rp25,000.
+* In `Active`, a ticked loan stays visible (struck through, `Marked as paid`), can be unticked, `Undo` restores status and `tanggalLunas`, and it moves to `Paid` only after `Clean up list`, a filter or tab switch, or reload.
+* In `Paid`, a loan can be unticked at any time and stays visible (`Marked as unpaid`) until tidied; `Undo` restores the old `tanggalLunas`.
+* An expense on Sunday 23:00 counts in this week's budget; Monday 00:01 starts a new week.
+* A corrupted JSON import is rejected with an error and existing data is untouched.
+* Importing the same JSON twice creates no duplicates.
+* No `localStorage` or `JSON.parse` calls outside `StorageRepo`.
