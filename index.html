@@ -125,16 +125,31 @@ main{padding-bottom:40px}
 #toast{right:auto;bottom:20px}
 }
 @media (prefers-reduced-motion:no-preference){
-dialog[open]{animation:rise .24s ease-out}
-.bar span{transform-origin:left;animation:fill .6s ease-out}
-.intro #barChart rect{transform-box:fill-box;transform-origin:bottom;animation:grow .6s ease-out}
-button{transition:transform .1s}
+dialog[open]{animation:rise .36s cubic-bezier(.22,1,.36,1)}
+nav{view-transition-name:nav}
+::view-transition-old(root){animation:.14s ease-in both leave}
+::view-transition-new(root){animation:.32s cubic-bezier(.22,1,.36,1) both enter}
+@keyframes leave{to{opacity:0}}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+.bar span{transform-origin:left;animation:fill .7s cubic-bezier(.22,1,.36,1)}
+.intro #barChart rect{transform-box:fill-box;transform-origin:bottom;animation:grow .7s cubic-bezier(.22,1,.36,1)}
+button{transition:transform .18s cubic-bezier(.22,1,.36,1)}
 button:active{transform:scale(.96)}
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
 @keyframes fill{from{transform:scaleX(0)}}
 @keyframes grow{from{transform:scaleY(0)}}
 }
 #fab svg{width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+#fab{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#quick{margin:auto auto calc(104px + env(safe-area-inset-bottom,0px));width:min(260px,calc(100% - 32px))}
+#quick button{display:block;width:100%;margin-top:8px}
+.kpis{display:flex;flex-wrap:wrap}
+.kpis .card{flex:1 1 140px}
+.kpi,#balance{white-space:nowrap}
+#closePrefs{display:flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:999px;background:var(--active);color:var(--active-text);text-decoration:none;font-size:1.5rem}
+#backupNote{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--hero)}
+#backupNote[hidden]{display:none}
+@media (min-width:768px){#closePrefs{display:none}}
 </style>
 </head>
 <body>
@@ -161,6 +176,7 @@ button:active{transform:scale(.96)}
       <div class="row dim"><span id="locked"></span><span id="loaned"></span></div>
       <p class="neg" id="negNote" hidden>Balance is below zero. If you have starting money, record it as income.</p>
     </div>
+    <div class="card" id="backupNote" hidden><span id="backupText"></span><button type="button" id="backupNow">Back up now</button></div>
     <div class="kpis">
       <div class="card"><p class="dim">Income this month</p><p class="kpi in" id="monthIn"></p></div>
       <div class="card"><p class="dim">Expenses this month</p><p class="kpi neg" id="monthOut"></p></div>
@@ -217,7 +233,7 @@ button:active{transform:scale(.96)}
     <div class="card"><ul id="loanList"></ul><p class="empty" id="loanEmpty"></p></div>
   </section>
   <section id="prefs" hidden>
-    <div class="head"><h1>Settings</h1></div>
+    <div class="head"><h1>Settings</h1><a id="closePrefs" href="#overview" aria-label="Close settings">&times;</a></div>
     <div class="card"><div class="head"><h2>Weekly budget</h2><button type="button" id="budgetPref">Change</button></div><p id="budgetNow"></p></div>
     <div class="card"><h2>Theme</h2>
       <div class="filters" role="group" aria-label="Theme" style="margin-top:12px"><button type="button" data-theme-choice="system">System</button><button type="button" data-theme-choice="light">Light</button><button type="button" data-theme-choice="dark">Dark</button></div>
@@ -269,6 +285,13 @@ button:active{transform:scale(.96)}
 </dialog>
 
 <div id="toast" role="status" hidden><span id="toastText"></span><button type="button" class="primary" id="undo">Undo</button></div>
+
+<dialog id="quick" aria-label="Quick add">
+  <button type="button" class="primary" id="quickTx">Add transaction</button>
+  <button type="button" id="quickGoal">Add goal</button>
+  <button type="button" id="quickLoan">Add loan</button>
+  <button type="button" id="quickCancel">Cancel</button>
+</dialog>
 
 <script>
 "use strict";
@@ -345,6 +368,7 @@ const StorageRepo = (() => {
     must(isObj(s), "Invalid settings.");
     must(s.budgetMingguan === null || isAmount(s.budgetMingguan), "Weekly budget must be a whole number above 0.");
     must(THEMES.includes(s.tema), "Invalid theme.");
+    must(s.lastBackupAt == null || !isNaN(Date.parse(s.lastBackupAt)), "Invalid backup date.");
   }
   const pick = (coll, src) => Object.fromEntries(FIELDS[coll].filter(k => src[k] !== undefined).map(k => [k, src[k]]));
 
@@ -354,7 +378,7 @@ const StorageRepo = (() => {
       schemaVersion: VERSION,
       categories: DEFAULTS.map(c => ({ ...c, createdAt })),
       targets: [], transactions: [], debts: [],
-      settings: { budgetMingguan: null, tema: "light" }
+      settings: { budgetMingguan: null, tema: "light", lastBackupAt: null }
     };
   }
   function migrate(d) {
@@ -568,6 +592,13 @@ function storageOk() {
   $("status").classList.remove("bad");
 }
 
+/* Shown when there is data and the last backup is missing or a week old. */
+function renderBackupNote(last, hasData) {
+  const days = last ? Math.round((new Date().setHours(0, 0, 0, 0) - new Date(last).setHours(0, 0, 0, 0)) / 86400000) : null;
+  $("backupNote").hidden = !hasData || (days !== null && days < 7);
+  $("backupText").textContent = days === null ? "No backup yet." : `Last backup: ${days} days ago.`;
+}
+
 async function refresh() {
   const [tx, cats, loans, goals, settings] = await Promise.all([StorageRepo.ambilTransaksi(), StorageRepo.ambilKategori(), StorageRepo.ambilPiutang(), StorageRepo.ambilTarget(), StorageRepo.ambilPengaturan()]);
   storageOk();
@@ -603,6 +634,7 @@ async function refresh() {
   renderLoans();
   renderCharts();
   theme = settings.tema;
+  renderBackupNote(settings.lastBackupAt, transactions.length + debts.length + targets.length > 0);
   renderPrefs();
 }
 
@@ -1087,7 +1119,14 @@ document.querySelectorAll("[data-theme-choice]").forEach(b => b.addEventListener
   }
 }));
 document.querySelectorAll("[data-add-category]").forEach(b => b.addEventListener("click", () => categorySheet(b.dataset.addCategory)));
-$("expJson").addEventListener("click", () => exportFile(exportBackup));
+const backUp = () => exportFile(async () => {
+  const file = await exportBackup();
+  await StorageRepo.simpanPengaturan({ lastBackupAt: new Date().toISOString() });
+  await refresh();
+  return file;
+});
+$("expJson").addEventListener("click", backUp);
+$("backupNow").addEventListener("click", backUp);
 $("expTx").addEventListener("click", () => exportFile(exportTransactions));
 $("expLoans").addEventListener("click", () => exportFile(exportLoans));
 $("impBtn").addEventListener("click", () => $("impFile").click());
@@ -1097,6 +1136,25 @@ $("wipe").addEventListener("click", askWipe);
 $("brokenWipe").addEventListener("click", askWipe);
 $("rawBtn").addEventListener("click", async () => saveFile(`my-bank-raw-data-${today()}.txt`, (await StorageRepo.ambilDataMentah()) || "", "text/plain"));
 $("addGoal").addEventListener("click", () => goalSheet());
+
+/* Holding the + button opens shortcuts; a short tap still adds a transaction. */
+let holdTimer, held = false;
+const cancelHold = () => clearTimeout(holdTimer);
+const openQuick = () => { held = true; if (ready && !document.querySelector("dialog[open]")) $("quick").showModal(); };
+$("fab").addEventListener("pointerdown", e => {
+  held = false;
+  cancelHold();
+  if (e.button === 0) holdTimer = setTimeout(openQuick, 500);
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) $("fab").addEventListener(type, cancelHold);
+$("fab").addEventListener("contextmenu", e => { e.preventDefault(); cancelHold(); openQuick(); });
+$("fab").addEventListener("keydown", () => { held = false; });
+$("fab").parentElement.addEventListener("click", e => {
+  if (held && e.target.closest("#fab")) { e.stopPropagation(); held = false; }
+}, true);
+for (const [id, open] of [["quickTx", () => openEditor()], ["quickGoal", () => goalSheet()], ["quickLoan", () => loanSheet()]])
+  $(id).addEventListener("click", () => { $("quick").close(); open(); });
+$("quickCancel").addEventListener("click", () => $("quick").close());
 $("addLoan").addEventListener("click", () => loanSheet());
 $("budgetBtn").addEventListener("click", budgetSheet);
 $("sheetSave").addEventListener("click", saveSheet);
@@ -1124,7 +1182,11 @@ $("remove").addEventListener("click", async () => {
     $("confirmError").textContent = "Could not delete. " + error.message;
   }
 });
-addEventListener("hashchange", route);
+addEventListener("hashchange", () => {
+  /* Progressive enhancement: older browsers switch instantly. */
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) route();
+  else document.startViewTransition(route);
+});
 /* Keeps a second open tab from showing stale numbers. */
 addEventListener("storage", () => refresh().catch(storageProblem));
 addEventListener("focus", () => { if (ready) refresh().catch(storageProblem); });

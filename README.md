@@ -14,6 +14,8 @@ Open the app at: `https://muhzakimaulana.github.io/my-bank/`
 - **Loans (Receivables):** Track money lent to others with reversible paid/unpaid checklists, temporary in-list visibility (`Marked as paid` / `Marked as unpaid`), and an `Undo` toast.
 - **Settings & Data:** Light (default), Dark, or System theme, custom category management, JSON backup export/import (merge mode with validation), CSV export (transactions and loans), and two-step reset.
 
+- **Backup reminder:** Home shows a reminder when there is no backup in the last 7 days.
+
 ## Privacy & Local Storage
 
 All financial data is stored locally in your browser via `localStorage` (`buku_tabungan_data`). Nothing is sent to a server.
